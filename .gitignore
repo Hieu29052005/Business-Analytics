@@ -8,11 +8,7 @@ venv/
 htmlcov/
 .ipynb_checkpoints/
 
-# Data (generated / large)
-data/raw/bank_churn.csv
-data/raw/.base_source
-data/synthetic/*.csv
-data/processed/*.parquet
+
 
 # Models / generated artefacts
 models/*.joblib
