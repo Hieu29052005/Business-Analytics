@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Data (generated / large)
+data/raw/bank_churn.csv
+data/raw/.base_source
+data/synthetic/*.csv
+data/processed/*.parquet
+
+# Models / generated artefacts
+models/*.joblib
+reports/figures/*.png
+reports/run_summary.json
+
+# Keep folder placeholders
+!data/raw/.gitkeep
+!data/synthetic/.gitkeep
+!data/processed/.gitkeep
+!reports/figures/.gitkeep
+!models/.gitkeep
+
+# Environment / editors
+.env
+.DS_Store
+.idea/
+.vscode/
