@@ -36,7 +36,6 @@ LOGGER = get_logger(__name__)
 
 BASE_REQUIRED_COLUMNS = [
     "customer_id",
-    "surname",
     "credit_score",
     "geography",
     "gender",
@@ -60,10 +59,18 @@ _COLUMN_ALIASES = {
     "isactivemember": "is_active_member",
     "estimatedsalary": "estimated_salary",
     "creditscore": "credit_score",
+    # Column names of the required Kaggle file (gauravtopre/bank-customer-churn-dataset).
+    "country": "geography",
+    "products_number": "num_of_products",
+    "credit_card": "has_cr_card",
+    "active_member": "is_active_member",
+    "churn": "exited",
 }
 
 GEOGRAPHIES = ["France", "Germany", "Spain"]
 CHANNELS = ["mobile", "online", "atm", "branch"]
+NO_CHANNEL = "none"  # month without transactions
+MIN_SPENDING_INCOME_USD = 20_000
 COMPLAINT_TYPES = ["card", "fee", "app", "service", "other", "none"]
 
 REFERENCE_MONTH_END = pd.Timestamp("2026-11-30")
@@ -89,9 +96,14 @@ def _calibrate_intercept(raw_logit: np.ndarray, target_rate: float) -> float:
     return (low + high) / 2
 
 
-def _normalise_base_columns(df: pd.DataFrame) -> pd.DataFrame:
+def normalise_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Rename Kaggle spellings to the project's column names."""
     df = clean_column_names(df)
-    df = df.rename(columns={k: v for k, v in _COLUMN_ALIASES.items() if k in df.columns})
+    return df.rename(columns={k: v for k, v in _COLUMN_ALIASES.items() if k in df.columns})
+
+
+def _normalise_base_columns(df: pd.DataFrame) -> pd.DataFrame:
+    df = normalise_columns(df)
 
     if "rownumber" not in df.columns:
         df.insert(0, "rownumber", np.arange(1, len(df) + 1))
@@ -120,7 +132,8 @@ def _normalise_base_columns(df: pd.DataFrame) -> pd.DataFrame:
         df[column] = pd.to_numeric(df[column], errors="coerce")
     for column in ("geography", "gender"):
         df[column] = df[column].astype("string").str.strip()
-    df["surname"] = df["surname"].astype("string").str.strip()
+    if "surname" in df.columns:  # absent from the required Kaggle file
+        df["surname"] = df["surname"].astype("string").str.strip()
 
     df["customer_id"] = df["customer_id"].astype("int64")
     return df
@@ -330,137 +343,140 @@ def _month_grid(n_months: int) -> tuple[pd.DatetimeIndex, np.ndarray]:
     return months, month_index
 
 
+def _first_month(base: pd.DataFrame, n_months: int, rng: np.random.Generator) -> np.ndarray:
+    """First month each customer has data for.
+
+    ``tenure = 0`` means less than a year with the bank, so those customers join
+    during the window. At least six months are kept so 3-month trends exist.
+    """
+    first = np.ones(len(base), dtype=int)
+    joined_late = base["tenure"].to_numpy() == 0
+    if n_months > 6:
+        first[joined_late] = rng.integers(2, n_months - 4, size=int(joined_late.sum()))
+    return first
+
+
+def _generate_channel_preferences(latents: pd.DataFrame, rng: np.random.Generator) -> np.ndarray:
+    """Long-run channel mix per customer, columns in ``CHANNELS`` order (Dirichlet)."""
+    digital = latents["digital_affinity"].to_numpy()
+    alpha = np.column_stack(
+        [
+            0.8 + 4.5 * digital,  # mobile
+            0.8 + 2.5 * digital,  # online
+            0.8 + 3.0 * (1 - digital),  # atm
+            0.4 + 3.5 * (1 - digital),  # branch
+        ]
+    )
+    shares = rng.gamma(shape=alpha, scale=1.0)
+    return shares / shares.sum(axis=1, keepdims=True)
+
+
 def _generate_transactions(
     base: pd.DataFrame,
     latents: pd.DataFrame,
+    preferences: np.ndarray,
+    first_month: np.ndarray,
+    dormancy_draw: np.ndarray,
     n_months: int,
     rng: np.random.Generator,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Return the monthly table and the transactions per customer, month and channel."""
     n = len(base)
     months, month_index = _month_grid(n_months)
     time_fraction = (month_index - 1) / max(n_months - 1, 1)
+    exists = month_index[None, :] >= first_month[:, None]
 
     engagement = latents["engagement_score"].to_numpy()
     decline = latents["decline_risk"].to_numpy()
     tenure = base["tenure"].to_numpy(dtype=float)
     active = base["is_active_member"].to_numpy(dtype=float)
     products = base["num_of_products"].to_numpy(dtype=float)
-    salary = base["estimated_salary"].to_numpy(dtype=float)
-    base_balance = base["balance"].to_numpy(dtype=float)
+    # Kaggle salaries are uniform down to a few dollars; use a living-income floor for spending.
+    income = np.maximum(base["estimated_salary"].to_numpy(dtype=float), MIN_SPENDING_INCOME_USD)
+    final_balance = base["balance"].to_numpy(dtype=float)
 
     seasonality = 1.0 + 0.08 * np.sin(
         2 * np.pi * (month_index[None, :] + rng.integers(0, 12, size=(n, 1))) / 12
     )
-    decline_strength = 0.05 + 0.55 * decline
-    trend = 1.0 - decline_strength[:, None] * time_fraction[None, :]
-
+    trend = 1.0 - _decline_strength(decline)[:, None] * time_fraction[None, :]
     base_lambda = (
         6.0 + 26.0 * engagement + 1.2 * tenure - 4.0 * (products >= 3) + 2.0 * active
     ) * (1.0 - 0.35 * decline)
-    base_lambda = np.clip(base_lambda, 0.5, 120.0)
-    lam = np.clip(base_lambda[:, None] * seasonality * trend, 0.25, 150.0)
-    txn_count = rng.poisson(lam)
-    dormant_prob = np.clip(
-        0.01 + 0.55 * decline[:, None] * time_fraction[None, :], 0.0, 0.85
-    )
-    active_mask = rng.random((n, n_months)) > dormant_prob
-    txn_count = txn_count * active_mask
-    txn_count = np.clip(txn_count, 0, 200)
+    lam = np.clip(np.clip(base_lambda, 0.5, 120.0)[:, None] * seasonality * trend, 0.25, 150.0)
+    awake = dormancy_draw > _dormancy_probability(decline, time_fraction)
+    txn_count = np.clip(rng.poisson(lam) * awake * exists, 0, 200)
 
-    avg_ticket = np.exp(
-        rng.normal(np.log(70.0 + salary / 1_500.0)[:, None], 0.55, size=(n, n_months))
-    ) * (0.80 + 0.40 * engagement[:, None])
-    avg_ticket = np.clip(avg_ticket, 5.0, 5_000.0)
-    txn_amount = np.clip(txn_count * avg_ticket, 0, 500_000)
+    ticket = np.exp(rng.normal(np.log(20.0 + income / 700.0)[:, None], 0.35, size=(n, n_months)))
+    txn_amount = np.clip(txn_count * ticket * (0.80 + 0.40 * engagement[:, None]), 0, 500_000).round(2)
 
-    balances = np.empty_like(txn_amount, dtype=float)
-    current = base_balance.copy()
-    for month in range(n_months):
-        inflow = (salary / 12.0) * rng.uniform(0.55, 1.05, size=n)
-        outflow = 200.0 + 0.45 * txn_amount[:, month] + rng.normal(0, 350, size=n)
-        drift = -decline * base_balance / 45.0
-        current = np.clip(
-            current + inflow - outflow + drift + rng.normal(0, 450, size=n),
-            0,
-            1_000_000,
-        )
-        balances[:, month] = current
+    # The Kaggle balance is the latest snapshot, so the path ends exactly there. Going back in
+    # time, customers with a high decline risk held more; zero-balance customers only pass money through.
+    months_ago = 1.0 - time_fraction
+    drift = 1.0 + (0.45 * (decline - 0.25))[:, None] * months_ago[None, :]
+    noise = np.exp(rng.normal(0, 0.06, size=(n, n_months)))
+    noise[:, -1] = 1.0
+    balances = np.clip(final_balance[:, None] * drift * noise, 0, 1_000_000).round(2)
 
-    digital = latents["digital_affinity"].to_numpy()
-    mobile_p = 0.10 + 0.55 * digital
-    online_p = 0.10 + 0.25 * digital
-    atm_p = 0.15 + 0.25 * (1 - digital)
-    branch_p = 0.10 + 0.35 * (1 - digital)
-    channel_base = np.stack([mobile_p, online_p, atm_p, branch_p], axis=1)
-    channel_base = channel_base / channel_base.sum(axis=1, keepdims=True)
-    # Digital channels gain share over time, especially for high-risk customers.
-    time_shift = (0.02 + 0.06 * decline)[:, None] * time_fraction[None, :]
-    channel_probs = np.repeat(channel_base[:, None, :], n_months, axis=1).copy()
-    channel_probs[:, :, 0] += time_shift
-    channel_probs[:, :, 1] += 0.5 * time_shift
-    channel_probs[:, :, 2] -= 0.5 * time_shift
-    channel_probs[:, :, 3] -= time_shift
-    channel_probs = np.clip(channel_probs, 0.01, None)
-    channel_probs = channel_probs / channel_probs.sum(axis=2, keepdims=True)
+    counts = rng.multinomial(txn_count, preferences[:, None, :])
+    dominant = np.asarray(CHANNELS)[counts.argmax(axis=2)]
+    dominant = np.where(txn_count == 0, NO_CHANNEL, dominant)
 
-    draws = rng.random((n, n_months))
-    cumulative = np.cumsum(channel_probs, axis=2)
-    channel_idx = (draws[:, :, None] > cumulative).sum(axis=2)
-    channel_idx = np.clip(channel_idx, 0, len(CHANNELS) - 1)
-    channel_values = np.asarray(CHANNELS)[channel_idx]
-
-    return pd.DataFrame(
+    table = pd.DataFrame(
         {
             "customer_id": np.repeat(base["customer_id"].to_numpy(), n_months),
             "month": np.tile(months.to_numpy(), n),
             "month_index": np.tile(month_index, n),
             "txn_count": txn_count.ravel(),
-            "txn_amount": txn_amount.ravel().round(2),
+            "txn_amount": txn_amount.ravel(),
             "avg_txn_value": (txn_amount / np.maximum(txn_count, 1)).ravel().round(2),
-            "balance_eom": balances.ravel().round(2),
-            "dominant_channel": channel_values.ravel(),
+            "balance_eom": balances.ravel(),
+            "dominant_channel": dominant.ravel(),
         }
     )
+    return table[exists.ravel()].reset_index(drop=True), counts
 
 
 def _generate_engagement(
     base: pd.DataFrame,
     latents: pd.DataFrame,
+    mobile_count: np.ndarray,
+    first_month: np.ndarray,
+    dormancy_draw: np.ndarray,
     n_months: int,
     rng: np.random.Generator,
 ) -> pd.DataFrame:
+    """App use: browsing plus the log-ins needed for transactions made in the app."""
     n = len(base)
     months, month_index = _month_grid(n_months)
     time_fraction = (month_index - 1) / max(n_months - 1, 1)
+    exists = month_index[None, :] >= first_month[:, None]
 
     engagement = latents["engagement_score"].to_numpy()
     decline = latents["decline_risk"].to_numpy()
+    digital = latents["digital_affinity"].to_numpy()
     age = base["age"].to_numpy(dtype=float)
 
     seasonality = 1.0 + 0.10 * np.sin(
         2 * np.pi * (month_index[None, :] + rng.integers(0, 12, size=(n, 1))) / 12
     )
-    login_trend = 1.0 - (0.10 + 0.55 * decline)[:, None] * time_fraction[None, :]
-    login_lambda = np.clip(
-        (1.0 + 32.0 * engagement[:, None]) * (1.0 - 0.40 * decline[:, None]) * seasonality * login_trend,
-        0.1,
-        250.0,
-    )
-    app_logins = np.clip(rng.poisson(login_lambda), 0, 300)
-    dormant_prob = np.clip(
-        0.02 + 0.65 * decline[:, None] * time_fraction[None, :], 0.0, 0.90
-    )
-    active_mask = rng.random((n, n_months)) > dormant_prob
-    app_logins = app_logins * active_mask
+    trend = 1.0 - _decline_strength(decline)[:, None] * time_fraction[None, :]
+    browse_lambda = ((1.0 + 16.0 * engagement) * (0.4 + 1.2 * digital))[:, None] * seasonality * trend
+    # Most quiet months are quiet in both tables, but people also check balances without paying.
+    own_draw = np.where(rng.random((n, n_months)) < 0.6, dormancy_draw, rng.random((n, n_months)))
+    awake = own_draw > _dormancy_probability(decline, time_fraction)
+    logins = rng.poisson(np.clip(browse_lambda, 0.1, 250.0)) * awake
+    logins = logins + rng.binomial(mobile_count, 0.5)
+    logins = np.where((mobile_count > 0) & (logins == 0), 1, logins)
+    app_logins = np.clip(logins * exists, 0, 300)
 
-    session_scale = 3.0 + 9.0 * engagement
-    session_minutes = rng.gamma(shape=2.0, scale=session_scale[:, None], size=(n, n_months))
-    session_minutes = np.clip(session_minutes * (0.7 + 0.6 * seasonality), 0, 1_000)
+    # Total minutes grow with the number of log-ins: about 2-4 minutes each.
+    minutes = rng.gamma(shape=np.maximum(2.0 * app_logins, 1e-9), scale=(1.0 + 1.0 * engagement)[:, None])
+    session_minutes = np.where(app_logins > 0, np.clip(minutes, 0.1, 1_000), 0.0)
 
     push_prob = _sigmoid(0.55 - 0.045 * (age - 40))
     push_opt_in = (rng.random(n) < push_prob).astype(int)
 
-    return pd.DataFrame(
+    table = pd.DataFrame(
         {
             "customer_id": np.repeat(base["customer_id"].to_numpy(), n_months),
             "month": np.tile(months.to_numpy(), n),
@@ -470,6 +486,7 @@ def _generate_engagement(
             "push_opt_in": np.repeat(push_opt_in, n_months),
         }
     )
+    return table[exists.ravel()].reset_index(drop=True)
 
 
 def _generate_complaints(
@@ -482,12 +499,13 @@ def _generate_complaints(
     decline = latents["decline_risk"].to_numpy()
     products = base["num_of_products"].to_numpy(dtype=float)
 
-    lam = np.clip(0.10 + 4.0 * friction + 1.5 * decline + 0.5 * (products >= 3), 0.05, 12.0)
+    # Most customers never complain in a given half-year.
+    lam = np.clip(0.02 + 0.90 * friction + 0.25 * decline + 0.10 * (products >= 3), 0.01, 12.0)
     count = np.clip(rng.poisson(lam), 0, 10)
 
     type_probs = np.stack(
         [
-            0.22 + 0.10 * friction,  # card
+            0.22 + 0.10 * friction,  # card (debit or credit)
             0.22 + 0.10 * friction,  # fee
             0.18 + 0.15 * (1 - friction),  # app
             0.20 + 0.10 * friction,  # service
@@ -497,19 +515,12 @@ def _generate_complaints(
     )
     type_probs = type_probs / type_probs.sum(axis=1, keepdims=True)
     draws = rng.random(n)
-    cumulative = np.cumsum(type_probs, axis=1)
-    type_idx = (draws[:, None] > cumulative).sum(axis=1)
-    type_idx = np.clip(type_idx, 0, 4)
-    complaint_type = np.asarray(COMPLAINT_TYPES[:-1])[type_idx]
-    complaint_type = np.where(count == 0, "none", complaint_type)
+    type_idx = np.clip((draws[:, None] > np.cumsum(type_probs, axis=1)).sum(axis=1), 0, 4)
+    complaint_type = np.where(count == 0, "none", np.asarray(COMPLAINT_TYPES[:-1])[type_idx])
 
-    mean_resolution = np.clip(0.92 - 0.45 * friction, 0.05, 0.98)
-    concentration = 9.0
-    resolved_rate = rng.beta(
-        mean_resolution * concentration,
-        (1 - mean_resolution) * concentration,
-    )
-    resolved_rate = np.where(count == 0, 1.0, np.clip(resolved_rate, 0, 1))
+    # A whole number of complaints is resolved, so one complaint gives 0 or 1, two give 0, 0.5 or 1.
+    resolved = rng.binomial(count, np.clip(0.92 - 0.45 * friction, 0.05, 0.98))
+    resolved_rate = np.where(count == 0, 1.0, resolved / np.maximum(count, 1))
 
     resolution_days = rng.gamma(shape=2.0, scale=1.2 + 5.5 * friction)
     resolution_days = np.where(count == 0, 0.0, np.clip(resolution_days, 0, 30))
@@ -525,36 +536,23 @@ def _generate_complaints(
     )
 
 
-def _generate_channel_usage(
-    base: pd.DataFrame,
-    latents: pd.DataFrame,
-    rng: np.random.Generator,
-) -> pd.DataFrame:
-    n = len(base)
-    digital = latents["digital_affinity"].to_numpy()
+def _channel_usage_table(base: pd.DataFrame, counts: np.ndarray, preferences: np.ndarray) -> pd.DataFrame:
+    """Observed channel shares: summed from the same transactions as the monthly table."""
+    per_channel = counts.sum(axis=1)
+    total = per_channel.sum(axis=1, keepdims=True)
+    shares = np.where(total > 0, per_channel / np.maximum(total, 1), preferences)
+    columns = {f"pct_{name}": shares[:, i].round(4) for i, name in enumerate(CHANNELS)}
+    table = pd.DataFrame({"customer_id": base["customer_id"].to_numpy(), **columns})
+    return table[["customer_id", "pct_atm", "pct_mobile", "pct_branch", "pct_online"]]
 
-    alpha = np.column_stack(
-        [
-            0.8 + 3.0 * (1 - digital),  # atm
-            0.8 + 4.5 * digital,  # mobile
-            0.4 + 3.5 * (1 - digital),  # branch
-            0.8 + 2.5 * digital,  # online
-        ]
-    )
-    shares = rng.gamma(shape=alpha, scale=1.0)
-    shares = shares / shares.sum(axis=1, keepdims=True)
-    shares = np.clip(shares, 0.001, None)
-    shares = shares / shares.sum(axis=1, keepdims=True)
 
-    return pd.DataFrame(
-        {
-            "customer_id": base["customer_id"].to_numpy(),
-            "pct_atm": shares[:, 0].round(4),
-            "pct_mobile": shares[:, 1].round(4),
-            "pct_branch": shares[:, 2].round(4),
-            "pct_online": shares[:, 3].round(4),
-        }
-    )
+def _decline_strength(decline: np.ndarray) -> np.ndarray:
+    """Share of activity lost over the window; low-risk customers grow slightly."""
+    return 0.55 * (decline - 0.25)
+
+
+def _dormancy_probability(decline: np.ndarray, time_fraction: np.ndarray) -> np.ndarray:
+    return 0.01 + 0.35 * (decline**2)[:, None] * time_fraction[None, :]
 
 
 def generate_synthetic_data(
@@ -562,7 +560,11 @@ def generate_synthetic_data(
     n_months: int = N_MONTHS,
     seed: int = RANDOM_SEED,
 ) -> dict[str, pd.DataFrame]:
-    """Generate all synthetic tables keyed by table name."""
+    """Generate all synthetic tables keyed by table name.
+
+    The tables describe the same events: channel shares are counted from the
+    transactions, and every month with app transactions has log-ins.
+    """
     if n_months < 3:
         raise ValueError("n_months must be at least 3 so trend features are defined.")
 
@@ -572,14 +574,22 @@ def generate_synthetic_data(
 
     latents = _latent_scores(base, seed=seed)
     rng = np.random.default_rng(seed + 10)
+    first_month = _first_month(base, n_months, rng)
+    dormancy_draw = rng.random((len(base), n_months))
+    preferences = _generate_channel_preferences(latents, rng)
 
-    tables = {
-        "transactions": _generate_transactions(base, latents, n_months, rng),
-        "engagement_monthly": _generate_engagement(base, latents, n_months, rng),
+    transactions, counts = _generate_transactions(
+        base, latents, preferences, first_month, dormancy_draw, n_months, rng
+    )
+    mobile_count = counts[:, :, CHANNELS.index("mobile")]
+    return {
+        "transactions": transactions,
+        "engagement_monthly": _generate_engagement(
+            base, latents, mobile_count, first_month, dormancy_draw, n_months, rng
+        ),
         "complaints": _generate_complaints(base, latents, rng),
-        "channel_usage": _generate_channel_usage(base, latents, rng),
+        "channel_usage": _channel_usage_table(base, counts, preferences),
     }
-    return tables
 
 
 def save_synthetic_tables(
@@ -608,7 +618,9 @@ def build_business_understanding_doc() -> str:
         RETENTION_SUCCESS_RATE,
     )
 
-    expected_value_per_retained = AVG_CLV_USD * RETENTION_SUCCESS_RATE
+    value_if_churner = AVG_CLV_USD * RETENTION_SUCCESS_RATE
+    break_even = RETENTION_CAMPAIGN_COST_USD / value_if_churner
+    value_at_random = 0.2037 * value_if_churner - RETENTION_CAMPAIGN_COST_USD
     return f"""# Business Understanding — Digital Bank Churn
 
 ## 1. Business question
@@ -631,7 +643,12 @@ signal that the bank's product fit is weakening.
 | Customer Lifetime Value (CLV) | Assumed average **${AVG_CLV_USD:,.0f}** per retained customer | Prioritise high-value accounts |
 | Retention campaign cost | Assumed **${RETENTION_CAMPAIGN_COST_USD:,.0f}** per targeted customer | Budget constraint |
 | Retention success rate | Assumed **{RETENTION_SUCCESS_RATE:.0%}** of targeted churners saved | Campaign design |
-| Expected value per targeted customer | CLV x success rate - campaign cost = **${expected_value_per_retained - RETENTION_CAMPAIGN_COST_USD:,.0f}** | Go/no-go for a campaign |
+| Expected value per contacted customer | P(churn) x CLV x success rate - campaign cost | Go/no-go for each contact |
+| Break-even churn probability | campaign cost / (CLV x success rate) = **{break_even:.2%}** | Contact only customers above it |
+
+The expected value depends on who is contacted. A customer who is certain to
+churn is worth **${value_if_churner - RETENTION_CAMPAIGN_COST_USD:,.0f}** per contact, but a customer picked at random (20.37% base churn
+rate) is worth only about **${value_at_random:,.0f}**. The value of the model is the gap between the two.
 
 > These assumptions are deliberately simple and must be revised with the
 > instructor or a real business sponsor. They are centralised in
@@ -641,7 +658,7 @@ signal that the bank's product fit is weakening.
 
 1. Score every customer with a churn probability.
 2. Assign each customer to a behavioural segment.
-3. Rank customers by **expected value at risk = churn probability x CLV**.
+3. Rank customers by **expected value of contact** (formula above).
 4. Recommend a segment-specific action (in-app nudge, fee review, relationship
    call, win-back offer).
 
@@ -652,14 +669,22 @@ signal that the bank's product fit is weakening.
 - Synthetic behavioural data fills that gap with a documented, reproducible
   generation process (see `reports/data_dictionary.md`).
 - The churn label is never used as an input to synthetic generation.
+- The Kaggle churn label has **no date**. Reading it as "churn in the next
+  quarter" is a project assumption, so scores rank customers by similarity to
+  past churners; they are not verified next-quarter probabilities.
 - Reported results are illustrative and depend on the synthetic assumptions.
 
-## 6. Success criteria for Modules 1-4
+## 6. Success criteria
 
-- Synthetic data passes schema, range and join checks.
+- Synthetic data passes schema, range, join and consistency checks
+  (`reports/synthetic_data_check.md`).
 - EDA produces at least eight quantified insights.
 - Cleaning decisions are logged before/after.
 - A reproducible feature pipeline exists and contains no target leakage.
+- The classifier beats a dummy and a logistic baseline on PR-AUC and on lift at
+  a 10% contact capacity, measured once on an untouched test split.
+- Segments are stable, large enough to run, named, and each has an action.
+- The API, staff dashboard and monitoring run from the committed artifacts.
 """
 
 
@@ -692,11 +717,13 @@ def run_data_generation(
 ) -> dict[str, Any]:
     """Module 1 pipeline: base data, synthetic tables, business docs, dictionary."""
     from .data_dictionary import write_data_dictionary
+    from .synthetic_check import run_synthetic_check
 
     base, source = load_or_create_base(path=base_path, n_customers=n_customers, seed=seed)
     LOGGER.info("Base dataset ready (%s rows, source=%s)", f"{len(base):,}", source)
 
     tables = generate_synthetic_data(base, n_months=n_months, seed=seed)
+    check = run_synthetic_check(base, tables)
     paths = save_synthetic_tables(tables)
     write_business_understanding_doc(Path("docs/business_problem.md"))
     dictionary_path = write_data_dictionary(base, tables, base_source=source)
@@ -708,6 +735,7 @@ def run_data_generation(
         "tables": {name: int(len(df)) for name, df in tables.items()},
         "paths": {name: str(path) for name, path in paths.items()},
         "data_dictionary": str(dictionary_path),
+        "synthetic_check": check,
     }
     LOGGER.info("Module 1 complete: %s", summary["tables"])
     return summary

@@ -1,0 +1,170 @@
+{
+  "k": 3,
+  "k_table": [
+    {
+      "k": 2,
+      "silhouette": 0.29921493712332564,
+      "davies_bouldin": 1.3585027255116926,
+      "inertia": 27113.904189130553,
+      "stability": 0.9883438207707241,
+      "min_share": 0.36825
+    },
+    {
+      "k": 3,
+      "silhouette": 0.309022303968717,
+      "davies_bouldin": 1.215423756847171,
+      "inertia": 22169.30122592633,
+      "stability": 0.8876416459039349,
+      "min_share": 0.173625
+    },
+    {
+      "k": 4,
+      "silhouette": 0.2528376091600406,
+      "davies_bouldin": 1.2208695227096786,
+      "inertia": 18664.10209375615,
+      "stability": 0.9774981385826316,
+      "min_share": 0.171875
+    },
+    {
+      "k": 5,
+      "silhouette": 0.25572946638128224,
+      "davies_bouldin": 1.1513784508032852,
+      "inertia": 16187.737716330988,
+      "stability": 0.9522835552381341,
+      "min_share": 0.133875
+    },
+    {
+      "k": 6,
+      "silhouette": 0.26085245728790596,
+      "davies_bouldin": 1.1959767882643295,
+      "inertia": 14311.303991702003,
+      "stability": 0.9743093334533903,
+      "min_share": 0.08675
+    },
+    {
+      "k": 7,
+      "silhouette": 0.2456573340428946,
+      "davies_bouldin": 1.1682915302397228,
+      "inertia": 13117.879907769255,
+      "stability": 0.9367027750356229,
+      "min_share": 0.083125
+    },
+    {
+      "k": 8,
+      "silhouette": 0.24760112881340815,
+      "davies_bouldin": 1.1811262642933826,
+      "inertia": 12232.780892634632,
+      "stability": 0.6938183735232304,
+      "min_share": 0.067625
+    }
+  ],
+  "features": {
+    "frequency_total": "Transactions (12 months)",
+    "monetary_total": "Transaction value (USD, 12 months)",
+    "app_logins_total": "App logins (12 months)",
+    "complaint_count_6m": "Complaints (6 months)",
+    "digital_share": "Digital share of transactions"
+  },
+  "ward": {
+    "agreement": 0.5289194447547989,
+    "silhouette_ward": 0.24516464527316031,
+    "silhouette_kmeans": 0.309022303968717
+  },
+  "segments": [
+    {
+      "segment": "Quiet Accounts",
+      "customers": 2861,
+      "share": 0.2861,
+      "churn_rate": 0.3561691716183153,
+      "share_of_churners": 0.5002454590083456,
+      "mean_score": 0.3483410656465363,
+      "age": 42.0,
+      "balance": 85123.48,
+      "active_share": 0.19608528486543167,
+      "frequency_total": 189.0,
+      "monetary_total": 23403.65,
+      "app_logins_total": 106.0,
+      "complaint_count_6m": 0.17371548409646975,
+      "digital_share": 0.4821657462425725,
+      "description": "Few transactions and log-ins, lowest value, mostly inactive members",
+      "action": "Call to learn why the account is quiet; offer help to make it the main account or a suitable second product",
+      "channel": "Relationship manager",
+      "measure": "90-day reactivation and retention"
+    },
+    {
+      "segment": "Recent Complainers",
+      "customers": 1721,
+      "share": 0.1721,
+      "churn_rate": 0.19523532829750145,
+      "share_of_churners": 0.16494845360824742,
+      "mean_score": 0.1893171968995412,
+      "age": 37.0,
+      "balance": 81233.89773387565,
+      "active_share": 0.5206275421266705,
+      "frequency_total": 308.0,
+      "monetary_total": 54046.310000000005,
+      "app_logins_total": 186.0,
+      "complaint_count_6m": 1.168506682161534,
+      "digital_share": 0.5792299825682743,
+      "description": "Normal activity, but at least one complaint in the last six months",
+      "action": "Service recovery call within 5 working days; close the complaint before making any offer",
+      "channel": "Customer care",
+      "measure": "Complaint closure time and 90-day retention"
+    },
+    {
+      "segment": "Engaged Regulars",
+      "customers": 5418,
+      "share": 0.5418,
+      "churn_rate": 0.1258767072720561,
+      "share_of_churners": 0.33480608738340695,
+      "mean_score": 0.13096435118432065,
+      "age": 35.0,
+      "balance": 70416.58888888889,
+      "active_share": 0.6818014027316353,
+      "frequency_total": 361.0,
+      "monetary_total": 67225.35500000001,
+      "app_logins_total": 224.0,
+      "complaint_count_6m": 0.0,
+      "digital_share": 0.6018899224806201,
+      "description": "Highest activity and value, no recent complaint",
+      "action": "Short in-app check-in for those above the break-even score; no blanket discount",
+      "channel": "App",
+      "measure": "Retention without incentive cost"
+    }
+  ],
+  "campaign": [
+    {
+      "segment": "Quiet Accounts",
+      "customers": 583,
+      "contacted": 320,
+      "churners_reached": 184,
+      "precision": 0.575,
+      "net_value": 29760.0,
+      "net_value_all": 24165.0
+    },
+    {
+      "segment": "Engaged Regulars",
+      "customers": 1085,
+      "contacted": 233,
+      "churners_reached": 82,
+      "precision": 0.351931330472103,
+      "net_value": 9195.0,
+      "net_value_all": -18825.0
+    },
+    {
+      "segment": "Recent Complainers",
+      "customers": 332,
+      "contacted": 116,
+      "churners_reached": 54,
+      "precision": 0.46551724137931033,
+      "net_value": 7740.0,
+      "net_value_all": 2340.0
+    }
+  ],
+  "segment_as_feature": {
+    "pr_auc_without": 0.7016094885919992,
+    "pr_auc_with": 0.7017149570728884,
+    "gain": 0.0001054684808892592,
+    "gain_se": 0.0013052035779987366
+  }
+}

@@ -123,7 +123,8 @@ def build_behavior_features(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     for frame in (transactions, engagement):
         if "month_index" not in frame.columns:
             frame["month_index"] = frame.groupby(ID_COL)["month"].rank(method="dense").astype(int)
-        frame.sort_values([ID_COL, "month_index"], inplace=True)
+    transactions = transactions.sort_values([ID_COL, "month_index"])
+    engagement = engagement.sort_values([ID_COL, "month_index"])
 
     max_month = int(transactions["month_index"].max())
     n_months = int(transactions["month_index"].nunique())
@@ -242,15 +243,12 @@ def build_behavior_features(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return features
 
 
-def build_model_dataset(base: pd.DataFrame, behavior: pd.DataFrame) -> pd.DataFrame:
-    """Merge base demographics with behavioural features and add derived fields."""
-    missing_customers = set(base[ID_COL]) - set(behavior[ID_COL])
-    if missing_customers:
-        raise ValueError(f"Behaviour features are missing {len(missing_customers):,} base customers")
+def add_derived_features(dataset: pd.DataFrame) -> pd.DataFrame:
+    """Account ratios and bands computed from the base profile only.
 
-    dataset = base.merge(behavior, on=ID_COL, how="left", validate="one_to_one")
+    Shared by training and by the API so both use identical formulas.
+    """
     dataset = dataset.copy()
-
     dataset["balance_to_salary"] = dataset["balance"] / (dataset["estimated_salary"] + 1.0)
     dataset["products_per_tenure"] = dataset["num_of_products"] / (dataset["tenure"] + 1.0)
     dataset["is_zero_balance"] = (dataset["balance"] <= 0).astype(int)
@@ -263,6 +261,19 @@ def build_model_dataset(base: pd.DataFrame, behavior: pd.DataFrame) -> pd.DataFr
         labels=["<500", "500-579", "580-669", "670-739", "740-799", "800+"],
         right=False,
     ).astype("string")
+    return dataset
+
+
+def build_model_dataset(base: pd.DataFrame, behavior: pd.DataFrame) -> pd.DataFrame:
+    """Merge base demographics with behavioural features and add derived fields."""
+    missing_customers = set(base[ID_COL]) - set(behavior[ID_COL])
+    if missing_customers:
+        raise ValueError(f"Behaviour features are missing {len(missing_customers):,} base customers")
+
+    dataset = base.merge(behavior, on=ID_COL, how="left", validate="one_to_one")
+    dataset = dataset.copy()
+
+    dataset = add_derived_features(dataset)
     dataset["age_group"] = pd.cut(
         dataset["age"],
         bins=[0, 30, 40, 50, 60, 200],

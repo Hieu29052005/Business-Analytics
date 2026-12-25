@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from scipy.stats import chi2_contingency
 
 from .config import EDA_INSIGHTS_PATH, FIGURES_DIR, ID_COL, TARGET
 from .features import build_behavior_features
@@ -31,6 +32,23 @@ LOGGER = get_logger(__name__)
 # Matplotlib misreads labels such as "30-39" as date-like categories and emits
 # an INFO message for every panel. The chart itself is correct.
 logging.getLogger("matplotlib.category").setLevel(logging.WARNING)
+
+TENURE_BINS = [0, 3, 6, 11]  # left-closed: 0-2, 3-5 and 6-10 years
+TENURE_LABELS = ["0-2y", "3-5y", "6-10y"]
+ASSOCIATION_COLUMNS = [
+    ("age_group", "Age group", "Kaggle"),
+    ("num_of_products", "Number of products", "Kaggle"),
+    ("geography", "Country", "Kaggle"),
+    ("is_active_member", "Active member", "Kaggle"),
+    ("balance_bucket", "Balance group", "Kaggle"),
+    ("gender", "Gender", "Kaggle"),
+    ("tenure_bucket", "Tenure group", "Kaggle"),
+    ("credit_score_band", "Credit score band", "Kaggle"),
+    ("has_cr_card", "Has credit card", "Kaggle"),
+    ("complaint_bucket", "Complaints", "Simulated"),
+    ("declining_txn_flag", "Declining transactions", "Simulated"),
+    ("digital_bucket", "Digital share quartile", "Simulated"),
+]
 
 sns.set_theme(style="whitegrid", palette="deep")
 plt.rcParams.update({"figure.dpi": 120, "axes.titleweight": "bold"})
@@ -59,6 +77,23 @@ def _add_bucket(df: pd.DataFrame, column: str, bins: list[float], labels: list[s
     df = df.copy()
     df[name] = pd.cut(df[column], bins=bins, labels=labels, right=False, include_lowest=True)
     return df
+
+
+def association_tests(df: pd.DataFrame) -> pd.DataFrame:
+    """Chi-square test and Cramer's V between churn and each customer group.
+
+    With 10,000 customers almost any gap is "significant", so the table is
+    ranked by effect size (V), not by p-value.
+    """
+    rows = []
+    for column, label, source in ASSOCIATION_COLUMNS:
+        if column not in df.columns:
+            continue
+        table = pd.crosstab(df[column], df[TARGET])
+        chi2, p_value, dof, _ = chi2_contingency(table)
+        v = float(np.sqrt(chi2 / (table.to_numpy().sum() * (min(table.shape) - 1))))
+        rows.append({"feature": label, "source": source, "chi2": float(chi2), "dof": int(dof), "p_value": float(p_value), "cramers_v": v})
+    return pd.DataFrame(rows).sort_values("cramers_v", ascending=False, ignore_index=True)
 
 
 def _qcut_safe(series: pd.Series, q: int, labels: list[str]) -> pd.Series:
@@ -94,8 +129,8 @@ def run_eda(
     df = _add_bucket(
         df,
         "tenure",
-        bins=[-1, 2, 5, 10],
-        labels=["0-2y", "3-5y", "6-10y"],
+        bins=TENURE_BINS,
+        labels=TENURE_LABELS,
         name="tenure_bucket",
     )
     df = _add_bucket(
@@ -269,7 +304,7 @@ def run_eda(
     # 7. Complaints
     # ------------------------------------------------------------------
     df["complaint_bucket"] = pd.cut(
-        df["complaint_count_6m"], bins=[-1, 0, 1, 2, 10], labels=["0", "1", "2", "3+"], right=True
+        df["complaint_count_6m"], bins=[-1, 0, 1, 10], labels=["0", "1", "2+"], right=True
     )
     complaint_table = _churn_table(df, "complaint_bucket")
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -307,52 +342,64 @@ def run_eda(
     geo_best = segment_tables["geography"].iloc[0]
     products_best = segment_tables["num_of_products"].iloc[0]
     balance_best = segment_tables["balance_bucket"].iloc[0]
-    tenure_best = segment_tables["tenure_bucket"].iloc[0]
-    credit_best = segment_tables["credit_score_band"].iloc[0]
     active_rate = rate_for("is_active_member", 1)
     inactive_rate = rate_for("is_active_member", 0)
     recency_old = float(rfm.loc[rfm["recency_q"] == "Q5 (oldest)", TARGET].mean())
     recency_recent = float(rfm.loc[rfm["recency_q"] == "Q1 (recent)", TARGET].mean())
-    complaint_3plus = float(df.loc[df["complaint_bucket"] == "3+", TARGET].mean())
+    complained = df["complaint_count_6m"] > 0
+    complaint_rate, no_complaint_rate = float(df.loc[complained, TARGET].mean()), float(df.loc[~complained, TARGET].mean())
     digital_low = rate_for("digital_bucket", "Q1 low")
     digital_high = rate_for("digital_bucket", "Q4 high")
     declining_yes = rate_for("declining_txn_flag", 1)
     declining_no = rate_for("declining_txn_flag", 0)
 
+    products = segment_tables["num_of_products"].set_index("num_of_products")
+    one_inactive = df[(df["num_of_products"] == 1) & (df["is_active_member"] == 0)]
+    two_active = df[(df["num_of_products"] == 2) & (df["is_active_member"] == 1)]
+    positive = df[df["balance"] > 0].groupby("geography", observed=True)[TARGET].mean()
+    tenure_rates = segment_tables["tenure_bucket"]["churn_rate_pct"]
+    credit_rates = segment_tables["credit_score_band"]["churn_rate_pct"]
+
     insights.extend(
         [
             f"**Age is the strongest demographic split:** the highest-churn age group is "
             f"**{age_best['age_group']}** at **{age_best['churn_rate_pct']:.1f}%**, versus the overall "
-            f"{churn_rate:.1%}.",
-            f"**Geography matters:** **{geo_best['geography']}** shows **{geo_best['churn_rate_pct']:.1f}%** churn, "
-            "which supports market-specific retention playbooks.",
+            f"{churn_rate:.1%}. The curve is not a straight line, which favours tree models.",
+            f"**Geography matters:** **{geo_best['geography']}** churns at **{geo_best['churn_rate_pct']:.1f}%** and "
+            f"holds {geo_best['customers'] / len(df):.0%} of customers but "
+            f"{geo_best['customers'] * geo_best['churn_rate'] / df[TARGET].sum():.0%} of churners.",
             f"**Inactive customers churn at {inactive_rate:.1%} vs {active_rate:.1%} for active customers**, "
             f"a gap of **{abs(active_rate - inactive_rate) * 100:.1f} percentage points**.",
-            f"**Product depth is non-linear:** the highest churn sits in the **{int(products_best['num_of_products'])} "
-            f"product(s)** group at **{products_best['churn_rate_pct']:.1f}%**; more products are not automatically safer.",
-            f"**Balance segment `{balance_best['balance_bucket']}` has the highest churn** at "
-            f"**{balance_best['churn_rate_pct']:.1f}%**, which matters for CLV-weighted prioritisation.",
-            f"**Tenure shows an onboarding cliff:** the **{tenure_best['tenure_bucket']}** tenure group churns at "
-            f"**{tenure_best['churn_rate_pct']:.1f}%**, so early-life experience is a retention priority.",
-            f"**Credit score band `{credit_best['credit_score_band']}` is the riskiest** at "
-            f"**{credit_best['churn_rate_pct']:.1f}%**, linking financial health to attrition.",
-            f"**Recency is a leading indicator:** the oldest recency quintile churns at "
-            f"**{recency_old:.1%}** versus **{recency_recent:.1%}** for the most recent quintile.",
-            f"**Declining transaction behaviour is predictive:** customers with a declining 3-month trend churn at "
-            f"**{declining_yes:.1%}** vs **{declining_no:.1%}** for stable/growing customers.",
+            f"**Product depth is U-shaped:** churn is **{products.loc[1, 'churn_rate_pct']:.1f}%** with one product, "
+            f"**{products.loc[2, 'churn_rate_pct']:.1f}%** with two, and "
+            f"**{products.loc[3, 'churn_rate_pct']:.1f}%** / **{products.loc[4, 'churn_rate_pct']:.1f}%** with three / four "
+            f"(only {int(products.loc[[3, 4], 'customers'].sum())} customers).",
+            f"**Risks combine:** one-product inactive customers are {len(one_inactive) / len(df):.0%} of the base but "
+            f"{one_inactive[TARGET].sum() / df[TARGET].sum():.0%} of churners (rate {one_inactive[TARGET].mean():.1%}), "
+            f"against {two_active[TARGET].mean():.1%} for two-product active customers.",
+            f"**Balance is tangled up with country:** the highest-churn balance group is `{balance_best['balance_bucket']}` "
+            f"({balance_best['churn_rate_pct']:.1f}%, only {balance_best['customers']} customers), but among customers with a positive balance churn is still "
+            f"{positive.get('Germany', float('nan')):.1%} in Germany vs {positive.get('France', float('nan')):.1%} in France.",
+            f"**Tenure and credit score barely separate churners:** rates range only "
+            f"{tenure_rates.min():.1f}-{tenure_rates.max():.1f}% across tenure groups and "
+            f"{credit_rates.min():.1f}-{credit_rates.max():.1f}% across credit bands.",
+            f"**Recency (simulated):** the oldest recency quintile churns at **{recency_old:.1%}** versus "
+            f"**{recency_recent:.1%}** for the most recent quintile.",
+            f"**Declining transactions (simulated):** customers with a declining 3-month trend churn at "
+            f"**{declining_yes:.1%}** vs **{declining_no:.1%}** for the rest.",
         ]
     )
-    if not np.isnan(complaint_3plus):
+    if complained.any():
         insights.append(
-            f"**Complaints compound churn:** customers with **3+ complaints** "
-            f"churn at **{complaint_3plus:.1%}**, making service recovery a retention lever."
+            f"**Complaints (simulated):** customers with a complaint in 6 months ({complained.mean():.0%} of the base) churn at "
+            f"**{complaint_rate:.1%}**, versus {no_complaint_rate:.1%} for the rest."
         )
     if not np.isnan(digital_low) and not np.isnan(digital_high):
         insights.append(
-            f"**Digital share splits risk:** the lowest digital-share quartile churns at "
-            f"**{digital_low:.1%}** versus **{digital_high:.1%}** in the highest quartile, so channel migration "
-            "deserves a targeted journey."
+            f"**Digital share (simulated):** the lowest digital-share quartile churns at **{digital_low:.1%}** versus "
+            f"**{digital_high:.1%}** in the highest quartile."
         )
+    tests = association_tests(df)
 
     # Keep the report to the promised >= 8 quantified insights.
     insights = insights[:12]
@@ -391,6 +438,23 @@ def run_eda(
             f"| `{row['column']}` | {row['missing_pct']:.2f} | {row['min']:,.2f} | "
             f"{row['median']:,.2f} | {row['max']:,.2f} | {row['iqr_outliers']:,} |"
         )
+
+    lines.extend(
+        [
+            "",
+            "## Strength of association with churn",
+            "",
+            "Chi-square test of independence. With 10,000 customers small gaps are statistically significant, so read "
+            "Cramer's V (0 = none, about 0.1 = weak, 0.3+ = strong). Association is not causation. *Simulated* rows "
+            "come from generated behaviour, which is built from the Kaggle profile, so they are not independent evidence.",
+            "",
+            "| Group | Data | Cramer's V | Chi-square | p-value |",
+            "|---|---|---:|---:|---:|",
+        ]
+    )
+    for _, row in tests.iterrows():
+        p_text = "<0.001" if row["p_value"] < 0.001 else f"{row['p_value']:.3f}"
+        lines.append(f"| {row['feature']} | {row['source']} | {row['cramers_v']:.3f} | {row['chi2']:,.1f} | {p_text} |")
 
     lines.extend(["", "## Segment tables", ""])
     for label, table in [
@@ -431,9 +495,11 @@ def run_eda(
             "## Implications for modelling",
             "",
             "- Use **AUC-ROC + PR-AUC + Recall**, not accuracy, because churn is a minority class.",
-            "- Keep both **raw behaviour** (RFM levels) and **trend** features; the trend captures disengagement.",
-            "- Segment-specific retention is justified: age, geography, activity and complaint groups differ materially.",
-            "- Validate these patterns on the real Kaggle base data once it replaces the fallback.",
+            "- Age and product count act non-linearly, so compare tree models with the logistic baseline.",
+            "- Test whether simulated behaviour adds anything to the Kaggle profile before serving it (see "
+            "`reports/model_report.md`).",
+            "- Country, gender and age drive risk but raise fairness questions; they should not decide who gets an offer "
+            "without a compliance review.",
             "",
         ]
     )
@@ -445,6 +511,14 @@ def run_eda(
     return {
         "churn_rate": churn_rate,
         "insights": len(insights),
-        "figures": figures,
-        "output_path": str(output_path),
+        "insight_texts": insights,
+        "combinations": [
+            {"products": products, "active": active, "customers": len(group), "churn_rate": float(group[TARGET].mean()),
+             "share_of_churners": float(group[TARGET].sum() / df[TARGET].sum())}
+            for (products, active), group in df.groupby(["num_of_products", "is_active_member"]) if products <= 2
+        ],
+        "association": tests.to_dict("records"),
+        "segments": {name: table.astype({name: str}).to_dict("records") for name, table in segment_tables.items()},
+        "figures": list(figures),
+        "output_path": f"reports/{output_path.name}",
     }

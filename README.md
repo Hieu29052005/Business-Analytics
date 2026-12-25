@@ -1,15 +1,28 @@
 # Customer Churn Prediction & Segmentation — Digital Bank
 
-End-to-end Business Analytics group project. This repository currently implements
-**Modules 1–4** of the project plan:
+End-to-end Business Analytics group project covering all eight modules: from the
+Kaggle data to a churn model, customer segments, an API, a staff app,
+monitoring, a final report and slides.
 
-1. Business understanding & synthetic data generation
-2. Exploratory data analysis (EDA)
-3. Data cleaning
-4. Feature engineering + reusable preprocessing pipeline
+> **No Jupyter notebooks.** Every analysis is a reproducible Python module or CLI command.
 
-> **No Jupyter notebooks are required.** Every analysis is a reproducible Python
-> module or CLI command.
+**Read first:** [final report (PDF)](reports/final_report.pdf) ·
+[slides (PPTX)](reports/final_slides.pptx) · [decisions](docs/decisions.md)
+
+**Live demo:** _add the Streamlit and Render links here after deployment (section 6)._
+
+## Main results
+
+| | Result on 2,000 unseen customers |
+|---|---|
+| Churn model (XGBoost, 10 profile fields) | ROC-AUC 0.869, PR-AUC 0.719 (logistic: 0.775 / 0.479) |
+| Contact the top 10% | reaches 42% of churners, lift 4.2 |
+| Net value, assumed costs | USD 31,560, against 7,680 for contacting everyone |
+| Segments | three, churn from 13% to 36% |
+
+Behavioural data is **simulated**, as the brief requires. It did not improve the
+churn model, so the model uses the Kaggle profile only. Segments rest on
+simulated behaviour.
 
 ---
 
@@ -17,74 +30,65 @@ End-to-end Business Analytics group project. This repository currently implement
 
 | Module | Code | Output |
 |---|---|---|
-| 1. Business understanding | `docs/business_problem.md` | KPIs, CLV/retention assumptions |
-| 1. Data generation | `src/data_generation.py`, `src/schema.py` | `data/raw/`, `data/synthetic/` |
-| 1. Data dictionary | `src/data_dictionary.py` | `reports/data_dictionary.md`, `.xlsx` |
-| 2. EDA | `src/eda.py` | `reports/eda_insights.md`, `reports/figures/*.png` |
-| 3. Cleaning | `src/cleaning.py` | `reports/cleaning_log.md`, cleaned parquet files |
-| 4. Feature engineering | `src/features.py` | `data/processed/model_dataset.parquet`, `reports/feature_summary.md` |
-| 4. Preprocessing pipeline | `src/pipeline.py` | `reports/pipeline_summary.md` |
+| 1. Business understanding, data | `data_generation.py`, `synthetic_check.py`, `schema.py`, `data_dictionary.py` | `docs/business_problem.md`, `data/synthetic/`, `reports/data_dictionary.*`, `reports/synthetic_data_check.md` |
+| 2. EDA | `eda.py` | `reports/eda_insights.md`, `reports/figures/` |
+| 3. Cleaning | `cleaning.py`, `cleaning_check.py`, `validation.py` | `reports/cleaning_log.md` |
+| 4. Features | `features.py`, `feature_selection.py`, `pipeline.py` | `reports/feature_summary.md`, `reports/feature_selection.md` |
+| 5A. Churn model | `modeling.py` | `reports/model_report.md`, `models/churn_model.joblib` |
+| 5B. Segments | `segmentation.py` | `reports/segmentation_report.md`, `models/segmenter.joblib` |
+| 6. Deployment | `serving.py`, `api.py`, `app/streamlit_app.py` | API and staff app |
+| 7. Monitoring | `monitoring.py` | `reports/monitoring_report.md`, Monitoring page in the app |
+| 8. Report | `reporting.py`, `slides.py` | `reports/final_report.pdf`, `reports/final_slides.pptx` |
 
-Validation and guardrails live in `src/validation.py`.
+Code is in `src/` unless a path is given.
 
 ---
 
 ## 2. Quickstart
 
 ```bash
-# 1. Create an environment (Python 3.10+; tested on 3.13)
+# Python 3.12+ (tested on 3.14)
 python -m venv .venv
 source .venv/bin/activate
-
-# 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Run Modules 1-4 end-to-end
-python -m src.run_pipeline all
+python -m src.run_pipeline all        # all modules, about 3 minutes
+pytest -q                             # tests
 ```
 
-Run a single stage:
+On macOS, if XGBoost cannot find `libomp`, run `brew install libomp`.
+
+Single stages, in order:
 
 ```bash
-python -m src.run_pipeline generate   # synthetic data + dictionary + business doc
-python -m src.run_pipeline clean      # cleaning + log
-python -m src.run_pipeline eda        # figures + insight report
-python -m src.run_pipeline features   # model dataset + feature summary + smoke test
+python -m src.run_pipeline generate   # synthetic data, dictionary, business document
+python -m src.run_pipeline clean      # cleaning, log and cleaning check
+python -m src.run_pipeline eda        # figures and insights
+python -m src.run_pipeline features   # model dataset
+python -m src.run_pipeline train      # feature selection, churn model, segments, serving bundle
+python -m src.run_pipeline monitor    # simulated months; add --batch file.csv for a real batch
+python -m src.run_pipeline report     # PDF and PPTX
 ```
 
-Run the test suite:
+Run the application:
 
 ```bash
-pytest -q
+uvicorn src.api:app --reload              # API, docs at http://localhost:8000/docs
+streamlit run app/streamlit_app.py        # staff app
+API_URL=http://localhost:8000 streamlit run app/streamlit_app.py   # app through the API
 ```
 
 ---
 
-## 3. Base dataset: Kaggle + documented fallback
+## 3. Base dataset
 
-The project requires the Kaggle dataset:
+`data/raw/bank_churn.csv` is the required Kaggle file:
+**Bank Customer Churn Prediction**, <https://www.kaggle.com/datasets/gauravtopre/bank-customer-churn-dataset>
+(10,000 rows, 20.37% churn). The loader accepts its original column names.
 
-- **Bank Customer Churn Prediction** — <https://www.kaggle.com/datasets/gauravtopre/bank-customer-churn-dataset>
-
-Place the CSV at:
-
-```text
-data/raw/bank_churn.csv
-```
-
-If the file is absent, the pipeline generates a **documented synthetic fallback**
-with the same schema so the code remains runnable. The fallback is marked in
-`data/raw/.base_source` and in the data dictionary. Replace it with the real
-Kaggle CSV before the final submission:
-
-```bash
-rm data/raw/bank_churn.csv data/raw/.base_source
-# copy the real Kaggle CSV to data/raw/bank_churn.csv
-python -m src.run_pipeline all
-```
-
-The fallback is **not** the Kaggle dataset. It exists only to keep the repository
-reproducible without credentials.
+If the file is missing, the pipeline generates a labelled synthetic fallback so
+the code still runs, and marks it in `data/raw/.base_source`. Do not submit
+results from the fallback.
 
 ---
 
@@ -106,7 +110,10 @@ history**. `src/data_generation.py` adds four tables keyed by `customer_id`:
    `engagement_score`, `financial_stress`, `service_friction`,
    `digital_affinity`, `decline_risk`.
 2. Generate behaviour conditionally on those latents.
-3. **Never use `exited` to generate a feature.** The observed label is only the
+3. Keep the tables consistent: channel shares are counted from the monthly
+   transactions, app payments imply log-ins, and balances end at the Kaggle balance.
+   `synthetic_check.py` stops the run if a rule is broken.
+4. **Never use `exited` to generate a feature.** The observed label is only the
    target.
 
 This avoids the classic failure mode where synthetic data encodes the answer
@@ -131,75 +138,42 @@ embedded inside an imbalanced-learn pipeline, so it is fitted per training fold.
 
 ---
 
-## 6. Outputs
+## 6. Deploy (free tiers)
 
-After `python -m src.run_pipeline all`:
+The models and the scored customers are committed, so nothing is trained on the
+host. Runtime packages are in `app/requirements.txt`.
 
-```text
-data/raw/bank_churn.csv                 # Kaggle file or fallback
-data/raw/.base_source                   # "fallback" marker when applicable
-data/synthetic/*.csv                    # four behavioural tables
-data/processed/base_clean.parquet
-data/processed/*_clean.parquet
-data/processed/model_dataset.parquet    # 10,000 x 57 modelling table
-reports/data_dictionary.md / .xlsx
-reports/eda_insights.md
-reports/figures/*.png                   # 8 EDA figures + 2 feature diagnostics
-reports/cleaning_log.md
-reports/feature_summary.md
-reports/pipeline_summary.md
-reports/run_summary.json
-docs/business_problem.md
-```
+1. Push the repository to GitHub.
+2. **API on Render:** New > Blueprint > choose the repository. `render.yaml` does
+   the rest. Check `https://<name>.onrender.com/health`.
+3. **App on Streamlit Community Cloud:** New app > choose the repository > main
+   file `app/streamlit_app.py`, Python 3.13. To use the API, add the environment
+   secret `API_URL = "https://<name>.onrender.com"`. Without it the app loads the
+   model itself.
+4. Put both links in `LIVE_APP_URL` and `LIVE_API_URL` in `src/config.py`, add
+   `TEAM_MEMBERS`, run `python -m src.run_pipeline report`, and add the links at
+   the top of this file.
 
-The smoke test in `reports/pipeline_summary.md` is a **validation check**, not
-the final Module 5 model.
+Free hosts sleep when idle: open the app a few minutes before a demo. The API has
+no login, so never send it real customer data.
 
----
-
-## 7. Project structure
-
-```text
-src/
-├── config.py             # paths, seeds, business constants
-├── schema.py             # column-level documentation
-├── data_generation.py    # Module 1
-├── data_dictionary.py
-├── validation.py
-├── cleaning.py           # Module 3
-├── eda.py                # Module 2
-├── features.py           # Module 4
-├── pipeline.py           # preprocessing / training scaffolding
-├── run_pipeline.py       # CLI orchestration
-└── utils.py
-tests/                    # pytest suite
-docs/                     # business understanding + decisions
-reports/                  # generated reports and figures
-```
+| Endpoint | Purpose |
+|---|---|
+| `GET /health`, `GET /model` | Status, model version and test metrics |
+| `POST /predict` | Risk, expected value, segment, action and drivers for one profile |
+| `GET /customers?limit=&segment=&country=` | Call list, best expected value first |
+| `GET /customers/{id}` | One stored customer |
+| `GET /segments`, `GET /monitoring` | Segment profiles, monitoring history |
 
 ---
 
-## 8. Status and next steps
+## 7. Reproducibility notes
 
-- [x] Module 1 — Business understanding, synthetic data, data dictionary
-- [x] Module 2 — EDA with quantified insights
-- [x] Module 3 — Cleaning with before/after log
-- [x] Module 4 — Feature engineering, imbalance handling, pipeline smoke test
-- [ ] Module 5 — Classification (LR/RF/XGBoost) + segmentation (K-Means)
-- [ ] Module 6 — FastAPI + Streamlit deployment
-- [ ] Module 7 — Evidently monitoring + retraining triggers
-- [ ] Module 8 — Final report, slides, demo
-
-The next modelling stage should reuse `src/pipeline.py` and
-`data/processed/model_dataset.parquet` without changing the feature logic.
-
----
-
-## 9. Reproducibility notes
-
-- Global seed: `RANDOM_SEED = 42` in `src/config.py`.
-- All paths resolve from the repository root.
-- Currency is USD for consistency with the Kaggle balance/salary fields.
-- Business assumptions (CLV, campaign cost, retention success) are centralised
-  in `src/config.py` and documented in `docs/business_problem.md`.
-- Tested with Python 3.13, pandas 2.3, scikit-learn 1.9, imbalanced-learn 0.14.
+- Seed `42`; business assumptions (lifetime value, cost, success rate), monitoring
+  triggers and paths are in `src/config.py`. Currency is USD.
+- The train/test split is made before any fitting, and the test split is scored once.
+- Files in `reports/` and `docs/business_problem.md` are generated: change the
+  generator, not the file.
+- The report and slides read their numbers from `reports/metrics/*.json`.
+- Models must be served with the package versions they were built with
+  (`models/metadata.json`); `app/requirements.txt` pins them.

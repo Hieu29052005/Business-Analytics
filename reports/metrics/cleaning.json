@@ -1,0 +1,430 @@
+{
+  "base": {
+    "dataset": "base",
+    "before": {
+      "rows": 10000,
+      "columns": 13,
+      "missing_cells": 0,
+      "duplicate_rows": 0
+    },
+    "steps": [
+      {
+        "step": "normalise_categories",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": null,
+        "affected_cells": 0,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Trimmed whitespace and normalised geography/gender to known categories."
+      },
+      {
+        "step": "drop_duplicate_customers",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": 0,
+        "affected_cells": null,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Kept the first row per customer_id; duplicates would double-count churn."
+      },
+      {
+        "step": "treat_invalid_values",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": null,
+        "affected_cells": 0,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Impossible values (age outside 18-100, negative balance/salary, unknown product count, non-binary flags) were set to missing and imputed with median/mode."
+      },
+      {
+        "step": "target_integrity",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": 0,
+        "affected_cells": null,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Dropped rows with a missing/invalid `exited` label; target must be binary."
+      },
+      {
+        "step": "flag_outliers",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": 374,
+        "affected_cells": 0,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Flagged IQR outliers but kept them: high balances/salaries can be genuine high-value customers. Tree models and robust scaling handle them."
+      },
+      {
+        "step": "final_dtypes",
+        "before_rows": 10000,
+        "after_rows": 10000,
+        "removed_rows": 0,
+        "affected_rows": null,
+        "affected_cells": null,
+        "before_missing": 0,
+        "after_missing": 0,
+        "decision": "Casted count/flag columns to int, money columns to float, categories to category."
+      }
+    ],
+    "outliers": {
+      "balance": 0,
+      "estimated_salary": 0,
+      "credit_score": 15,
+      "age": 359
+    },
+    "imputation_counts": {
+      "age": 0,
+      "credit_score": 0,
+      "balance": 0,
+      "estimated_salary": 0,
+      "tenure": 0,
+      "num_of_products": 0,
+      "has_cr_card": 0,
+      "is_active_member": 0,
+      "geography": 0,
+      "gender": 0
+    },
+    "after": {
+      "rows": 10000,
+      "columns": 13,
+      "missing_cells": 0,
+      "duplicate_rows": 0
+    },
+    "churn_rate": 0.2037
+  },
+  "synthetic": {
+    "transactions": {
+      "before": {
+        "rows": 118633,
+        "columns": 8,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "after": {
+        "rows": 118633,
+        "columns": 8,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "steps": [
+        {
+          "step": "drop_duplicate_month_rows",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "One row per customer-month."
+        },
+        {
+          "step": "clip_ranges_and_recompute_ticket",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": null,
+          "affected_cells": 110530,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Clipped counts/amounts to valid ranges and recomputed avg ticket."
+        },
+        {
+          "step": "drop_orphan_customers",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Removed rows without a matching base customer."
+        }
+      ]
+    },
+    "engagement_monthly": {
+      "before": {
+        "rows": 118633,
+        "columns": 6,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "after": {
+        "rows": 118633,
+        "columns": 6,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "steps": [
+        {
+          "step": "drop_duplicate_month_rows",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "One row per customer-month."
+        },
+        {
+          "step": "clip_ranges",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": null,
+          "affected_cells": 0,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Clipped logins/minutes and enforced binary push opt-in."
+        },
+        {
+          "step": "drop_orphan_customers",
+          "before_rows": 118633,
+          "after_rows": 118633,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Removed rows without a matching base customer."
+        }
+      ]
+    },
+    "complaints": {
+      "before": {
+        "rows": 10000,
+        "columns": 5,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "after": {
+        "rows": 10000,
+        "columns": 5,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "steps": [
+        {
+          "step": "drop_duplicate_customers",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "One complaint summary per customer."
+        },
+        {
+          "step": "clip_ranges_and_align_none",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": null,
+          "affected_cells": 0,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Clipped complaint fields; zero-complaint rows forced to type=none."
+        },
+        {
+          "step": "drop_orphan_customers",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Removed rows without a matching base customer."
+        }
+      ]
+    },
+    "channel_usage": {
+      "before": {
+        "rows": 10000,
+        "columns": 5,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "after": {
+        "rows": 10000,
+        "columns": 5,
+        "missing_cells": 0,
+        "duplicate_rows": 0
+      },
+      "steps": [
+        {
+          "step": "drop_duplicate_customers",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "One channel profile per customer."
+        },
+        {
+          "step": "normalise_shares_to_one",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": null,
+          "affected_cells": 3397,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Clipped shares to [0,1] and renormalised so they sum to 1."
+        },
+        {
+          "step": "drop_orphan_customers",
+          "before_rows": 10000,
+          "after_rows": 10000,
+          "removed_rows": 0,
+          "affected_rows": 0,
+          "affected_cells": null,
+          "before_missing": 0,
+          "after_missing": 0,
+          "decision": "Removed rows without a matching base customer."
+        }
+      ]
+    }
+  },
+  "verification": {
+    "checks": [
+      {
+        "table": "base",
+        "defect": "Impossible age",
+        "treatment": "set to missing, median",
+        "before": 101,
+        "after": 0
+      },
+      {
+        "table": "base",
+        "defect": "Negative balance",
+        "treatment": "set to missing, median",
+        "before": 100,
+        "after": 0
+      },
+      {
+        "table": "base",
+        "defect": "Missing credit score",
+        "treatment": "median",
+        "before": 102,
+        "after": 0
+      },
+      {
+        "table": "base",
+        "defect": "Country spelling and case",
+        "treatment": "trim + title case",
+        "before": 100,
+        "after": 0
+      },
+      {
+        "table": "base",
+        "defect": "Unknown gender code",
+        "treatment": "set to missing, mode",
+        "before": 101,
+        "after": 0
+      },
+      {
+        "table": "base",
+        "defect": "Duplicate customer",
+        "treatment": "keep first row",
+        "before": 100,
+        "after": 0
+      },
+      {
+        "table": "transactions",
+        "defect": "Duplicate customer-month",
+        "treatment": "keep first row",
+        "before": 1186,
+        "after": 0
+      },
+      {
+        "table": "transactions",
+        "defect": "Negative amount",
+        "treatment": "clip to 0",
+        "before": 1206,
+        "after": 0
+      },
+      {
+        "table": "transactions",
+        "defect": "Unknown channel",
+        "treatment": "default to mobile",
+        "before": 1199,
+        "after": 0
+      },
+      {
+        "table": "engagement_monthly",
+        "defect": "Missing login count",
+        "treatment": "0 logins",
+        "before": 1186,
+        "after": 0
+      },
+      {
+        "table": "complaints",
+        "defect": "Resolved rate above 1",
+        "treatment": "clip to 1",
+        "before": 101,
+        "after": 0
+      },
+      {
+        "table": "complaints",
+        "defect": "Customer not in base",
+        "treatment": "drop row",
+        "before": 100,
+        "after": 0
+      },
+      {
+        "table": "channel_usage",
+        "defect": "Shares do not sum to 1",
+        "treatment": "renormalise",
+        "before": 100,
+        "after": 0
+      }
+    ],
+    "kpis": [
+      {
+        "kpi": "Customers",
+        "original": 10000.0,
+        "damaged": 10100.0,
+        "cleaned": 10000.0
+      },
+      {
+        "kpi": "Churn rate (%)",
+        "original": 20.369999999999997,
+        "damaged": 20.396039603960396,
+        "cleaned": 20.369999999999997
+      },
+      {
+        "kpi": "Mean age",
+        "original": 38.9218,
+        "damaged": 40.35574257425743,
+        "cleaned": 38.9076
+      },
+      {
+        "kpi": "Mean balance (USD)",
+        "original": 76485.889288,
+        "damaged": 75681.28955643564,
+        "cleaned": 76757.352607
+      },
+      {
+        "kpi": "Total transaction value (USD m)",
+        "original": 573.37361593,
+        "damaged": 566.5638320999999,
+        "cleaned": 567.20587554
+      }
+    ],
+    "remaining": 0
+  }
+}

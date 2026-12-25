@@ -27,6 +27,8 @@ def build_data_dictionary_dataframe(
 
     base_rates = _missing_rates(base)
     for spec in BASE_COLUMN_SPECS:
+        if spec["column"] not in base.columns:  # e.g. surname is absent from the Kaggle file
+            continue
         row = dict(spec)
         row["missing_rate"] = base_rates.get(spec["column"], 0.0)
         frames.append(row)

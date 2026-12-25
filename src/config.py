@@ -33,6 +33,23 @@ DATA_DICTIONARY_XLSX = REPORTS_DIR / "data_dictionary.xlsx"
 EDA_INSIGHTS_PATH = REPORTS_DIR / "eda_insights.md"
 FEATURE_SUMMARY_PATH = REPORTS_DIR / "feature_summary.md"
 PIPELINE_SUMMARY_PATH = REPORTS_DIR / "pipeline_summary.md"
+FEATURE_SELECTION_PATH = REPORTS_DIR / "feature_selection.md"
+MODEL_REPORT_PATH = REPORTS_DIR / "model_report.md"
+SEGMENT_REPORT_PATH = REPORTS_DIR / "segmentation_report.md"
+MONITORING_REPORT_PATH = REPORTS_DIR / "monitoring_report.md"
+METRICS_DIR = REPORTS_DIR / "metrics"  # machine-readable results used by the app, report and slides
+FINAL_REPORT_PATH = REPORTS_DIR / "final_report.pdf"
+SLIDES_PATH = REPORTS_DIR / "final_slides.pptx"
+
+CHURN_MODEL_PATH = MODELS_DIR / "churn_model.joblib"
+SEGMENTER_PATH = MODELS_DIR / "segmenter.joblib"
+MODEL_METADATA_PATH = MODELS_DIR / "metadata.json"
+SCORED_CUSTOMERS_PATH = PROCESSED_DIR / "scored_customers.parquet"
+
+# Shown in the report and slides. Fill in, then run `python -m src.run_pipeline report`.
+TEAM_MEMBERS: list[str] = []
+LIVE_APP_URL = ""
+LIVE_API_URL = ""
 
 SYNTHETIC_TABLES = {
     "transactions": "transactions.csv",
@@ -75,6 +92,26 @@ AVG_CLV_USD = 1_200.0
 RETENTION_CAMPAIGN_COST_USD = 45.0
 RETENTION_SUCCESS_RATE = 0.20
 OBSERVATION_QUARTER_MONTHS = 3
+VALUE_PER_CONTACTED_CHURNER_USD = AVG_CLV_USD * RETENTION_SUCCESS_RATE
+BREAK_EVEN_PROBABILITY = RETENTION_CAMPAIGN_COST_USD / VALUE_PER_CONTACTED_CHURNER_USD
+CONTACT_CAPACITY = 0.10  # share of customers a retention team can contact per cycle
+
+# ---------------------------------------------------------------------------
+# Modelling (Module 5)
+# ---------------------------------------------------------------------------
+TEST_SIZE = 0.20
+CV_FOLDS = 5
+N_JOBS = 4  # leaves cores free on a laptop
+
+# ---------------------------------------------------------------------------
+# Monitoring triggers (Module 7)
+# ---------------------------------------------------------------------------
+PSI_WARNING = 0.10
+PSI_ALERT = 0.20
+DRIFT_SHARE_ALERT = 0.25  # share of features in alert that triggers a review
+AUC_DROP_ALERT = 0.05
+RECALL_DROP_ALERT = 0.10
+MIN_BATCH_SIZE = 500
 
 # Valid ranges used by validation / cleaning.
 VALID_RANGES = {
@@ -99,5 +136,6 @@ def ensure_directories() -> None:
         FIGURES_DIR,
         DOCS_DIR,
         MODELS_DIR,
+        METRICS_DIR,
     ):
         path.mkdir(parents=True, exist_ok=True)

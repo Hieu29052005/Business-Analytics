@@ -6,13 +6,13 @@ This is a **validation smoke test**, not the final Module 5 model. It confirms t
 
 - Rows: **10,000**
 - Features before encoding: **55** (50 numeric, 5 categorical)
-- Features after encoding: **70**
+- Features after encoding: **71**
 - Train rows: **8,000** · Test rows: **2,000**
-- Train churn rate: **20.49%** · Test churn rate: **20.50%**
+- Train churn rate: **20.38%** · Test churn rate: **20.35%**
 
 ## Smoke-test result
 
-- Logistic Regression (with SMOTE): **ROC-AUC = 0.798**
+- Logistic Regression (with SMOTE): **ROC-AUC = 0.785**
 
 ## Permutation importance (top 15)
 
@@ -20,21 +20,21 @@ Computed on the test split with `scoring='roc_auc'` and 5 repeats. Categorical f
 
 | Rank | Feature | Mean AUC drop |
 |---:|---|---:|
-| 1 | `frequency_total` | 0.2244 |
-| 2 | `balance_eom_last` | 0.0917 |
-| 3 | `is_active_member` | 0.0749 |
-| 4 | `age` | 0.0698 |
-| 5 | `geography` | 0.0600 |
-| 6 | `num_of_products` | 0.0467 |
-| 7 | `salary_per_product` | 0.0461 |
-| 8 | `balance` | 0.0319 |
-| 9 | `tenure` | 0.0299 |
-| 10 | `balance_slope` | 0.0261 |
-| 11 | `frequency_avg_3m` | 0.0169 |
-| 12 | `credit_score_band` | 0.0160 |
-| 13 | `frequency_prev_3m` | 0.0135 |
-| 14 | `monetary_avg_3m` | 0.0045 |
-| 15 | `app_logins_avg_3m` | 0.0038 |
+| 1 | `frequency_total` | 0.0953 |
+| 2 | `salary_per_product` | 0.0906 |
+| 3 | `estimated_salary` | 0.0728 |
+| 4 | `age` | 0.0544 |
+| 5 | `tenure` | 0.0533 |
+| 6 | `tenure_age_ratio` | 0.0529 |
+| 7 | `app_logins_total` | 0.0372 |
+| 8 | `monetary_total` | 0.0209 |
+| 9 | `session_minutes_avg` | 0.0208 |
+| 10 | `frequency_avg_3m` | 0.0174 |
+| 11 | `gender` | 0.0152 |
+| 12 | `monetary_avg_3m` | 0.0118 |
+| 13 | `app_logins_avg_3m` | 0.0109 |
+| 14 | `avg_txn_value` | 0.0087 |
+| 15 | `num_of_products` | 0.0080 |
 
 ## Leakage controls
 

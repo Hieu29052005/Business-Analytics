@@ -7,10 +7,12 @@ import pandas as pd
 
 from src.data_generation import (
     CHANNELS,
+    NO_CHANNEL,
     COMPLAINT_TYPES,
     generate_fallback_base,
     generate_synthetic_data,
 )
+from src.synthetic_check import consistency_violations
 from src.validation import validate_all
 
 
@@ -52,7 +54,7 @@ def test_business_ranges(sample_tables):
 
     assert transactions["txn_count"].between(0, 200).all()
     assert (transactions["txn_amount"] >= 0).all()
-    assert set(transactions["dominant_channel"]).issubset(set(CHANNELS))
+    assert set(transactions["dominant_channel"]).issubset({*CHANNELS, NO_CHANNEL})
     assert engagement["app_logins"].between(0, 300).all()
     assert complaints["complaint_count_6m"].between(0, 10).all()
     assert complaints["resolved_rate"].between(0, 1).all()
@@ -72,3 +74,24 @@ def test_fallback_base_shape_and_churn_rate():
     assert 0.10 <= base["exited"].mean() <= 0.30
     assert base["age"].between(18, 100).all()
     assert (base["balance"] >= 0).all()
+
+
+def test_simulated_tables_never_contradict_each_other(sample_base):
+    tables = generate_synthetic_data(sample_base, n_months=12, seed=5)
+    assert set(consistency_violations(sample_base, tables).values()) == {0}
+    assert validate_all(sample_base, tables)["ok"]
+
+
+def test_consistency_check_detects_contradictions(sample_base, sample_tables):
+    tables = {name: table.copy() for name, table in sample_tables.items()}
+    tables["transactions"].loc[0, "balance_eom"] += 5
+    tables["engagement_monthly"]["session_minutes"] = 1.0
+    tables["transactions"].loc[tables["transactions"]["month_index"] == 6, "balance_eom"] += 5
+    broken = {rule for rule, count in consistency_violations(sample_base, tables).items() if count}
+    assert "Latest month-end balance equals the Kaggle balance" in broken
+
+
+def test_changing_the_label_does_not_change_behaviour(sample_base, sample_tables):
+    flipped = sample_base.assign(exited=1 - sample_base["exited"])
+    for name, table in generate_synthetic_data(flipped, n_months=6, seed=123).items():
+        pd.testing.assert_frame_equal(table, sample_tables[name])

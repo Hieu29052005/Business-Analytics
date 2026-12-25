@@ -15,7 +15,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "-",
         "valid_range": "1..N",
-        "generation_logic": "Kaggle row index (or sequential fallback index).",
+        "generation_logic": "Sequential row number added on load (not in the Kaggle file).",
         "business_rationale": "Row identifier only; dropped before modelling.",
     },
     {
@@ -24,7 +24,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "-",
         "valid_range": "unique, positive",
-        "generation_logic": "Kaggle CustomerId (or sequential fallback id).",
+        "generation_logic": "Kaggle `customer_id` (or sequential fallback id).",
         "business_rationale": "Join key across every behavioural table.",
     },
     {
@@ -42,7 +42,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "score",
         "valid_range": "300..900",
-        "generation_logic": "Kaggle CreditScore (or Normal(650, 95) clipped in fallback).",
+        "generation_logic": "Kaggle `credit_score` (or Normal(650, 95) clipped in fallback).",
         "business_rationale": "Financial health proxy; higher score implies lower risk.",
     },
     {
@@ -51,7 +51,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "category",
         "unit": "-",
         "valid_range": "France | Germany | Spain",
-        "generation_logic": "Kaggle Geography (fallback probabilities 0.50/0.25/0.25).",
+        "generation_logic": "Kaggle `country` (fallback probabilities 0.50/0.25/0.25).",
         "business_rationale": "Market-level differences in churn and product fit.",
     },
     {
@@ -60,7 +60,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "category",
         "unit": "-",
         "valid_range": "Male | Female",
-        "generation_logic": "Kaggle Gender (fallback probabilities 0.55/0.45).",
+        "generation_logic": "Kaggle `gender` (fallback probabilities 0.55/0.45).",
         "business_rationale": "Demographic segmentation and fairness checks.",
     },
     {
@@ -69,7 +69,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "years",
         "valid_range": "18..100",
-        "generation_logic": "Kaggle Age (fallback Normal(39, 9) clipped to 18..92).",
+        "generation_logic": "Kaggle `age` (fallback Normal(39, 9) clipped to 18..92).",
         "business_rationale": "Age is a strong, interpretable churn driver.",
     },
     {
@@ -78,7 +78,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "years",
         "valid_range": "0..10",
-        "generation_logic": "Kaggle Tenure (fallback Uniform integer 0..10).",
+        "generation_logic": "Kaggle `tenure` (fallback Uniform integer 0..10).",
         "business_rationale": "Relationship length affects loyalty and CLV.",
     },
     {
@@ -87,7 +87,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "USD",
         "valid_range": "0..1,000,000",
-        "generation_logic": "Kaggle Balance (fallback 36% zero, else Normal(110k, 45k) clipped).",
+        "generation_logic": "Kaggle `balance` (fallback 36% zero, else Normal(110k, 45k) clipped).",
         "business_rationale": "Deposit base; high-value customers deserve retention focus.",
     },
     {
@@ -96,7 +96,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "products",
         "valid_range": "1..4",
-        "generation_logic": "Kaggle NumOfProducts (fallback probabilities 0.50/0.46/0.03/0.01).",
+        "generation_logic": "Kaggle `products_number` (fallback probabilities 0.50/0.46/0.03/0.01).",
         "business_rationale": "Cross-sell depth; 3-4 products often signals complexity/risk.",
     },
     {
@@ -105,7 +105,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "binary",
         "unit": "-",
         "valid_range": "0 | 1",
-        "generation_logic": "Kaggle HasCrCard (fallback Bernoulli(0.70)).",
+        "generation_logic": "Kaggle `credit_card` (fallback Bernoulli(0.70)).",
         "business_rationale": "Credit-card attachment is a mild loyalty signal.",
     },
     {
@@ -114,7 +114,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "binary",
         "unit": "-",
         "valid_range": "0 | 1",
-        "generation_logic": "Kaggle IsActiveMember (fallback Bernoulli(0.50)).",
+        "generation_logic": "Kaggle `active_member` (fallback Bernoulli(0.50)).",
         "business_rationale": "Activity flag is one of the strongest churn predictors.",
     },
     {
@@ -123,7 +123,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "USD/year",
         "valid_range": "0..1,000,000",
-        "generation_logic": "Kaggle EstimatedSalary (fallback Normal(100k, 35k) clipped).",
+        "generation_logic": "Kaggle `estimated_salary` (fallback Normal(100k, 35k) clipped).",
         "business_rationale": "Capacity to pay and potential lifetime value.",
     },
     {
@@ -132,7 +132,7 @@ BASE_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "binary",
         "unit": "-",
         "valid_range": "0 | 1",
-        "generation_logic": "Kaggle Exited (fallback calibrated logistic model, ~20% churn).",
+        "generation_logic": "Kaggle `churn` (fallback calibrated logistic model, ~20% churn).",
         "business_rationale": "Observed churn label; target variable, never a feature.",
     },
 ]
@@ -155,7 +155,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "column": "month",
         "dtype": "date",
         "unit": "-",
-        "valid_range": "12 consecutive months",
+        "valid_range": "12 consecutive months (7-11 if tenure = 0)",
         "generation_logic": "Month-end dates ending at a fixed reference date.",
         "business_rationale": "Time index for trend features.",
     },
@@ -174,7 +174,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "transactions/month",
         "valid_range": "0..200",
-        "generation_logic": "Poisson(lambda), lambda = base * seasonality * (1 - trend * time).",
+        "generation_logic": "Poisson; mean rises with engagement, tenure and activity, falls with decline risk; mild season; some quiet months.",
         "business_rationale": "Frequency signal for RFM and disengagement.",
     },
     {
@@ -183,7 +183,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "USD/month",
         "valid_range": "0..500,000",
-        "generation_logic": "txn_count * log-normal average ticket; clipped.",
+        "generation_logic": "txn_count x log-normal ticket that grows with income (income floor USD 20,000); clipped.",
         "business_rationale": "Monetary value and deposit outflow signal.",
     },
     {
@@ -201,7 +201,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "USD",
         "valid_range": "0..1,000,000",
-        "generation_logic": "Random walk from base balance with drift tied to risk.",
+        "generation_logic": "Ends exactly at the Kaggle balance; earlier months rebuilt with risk-related drift and 6% noise; zero stays zero.",
         "business_rationale": "End-of-month balance trajectory captures disengagement.",
     },
     {
@@ -209,8 +209,8 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "column": "dominant_channel",
         "dtype": "category",
         "unit": "-",
-        "valid_range": "mobile | online | atm | branch",
-        "generation_logic": "Categorical draw weighted by digital affinity and age.",
+        "valid_range": "mobile | online | atm | branch | none",
+        "generation_logic": "Channel with most transactions that month (multinomial draw from the customer's channel mix); 'none' if no transactions.",
         "business_rationale": "Channel migration is an actionable retention lever.",
     },
     # ------------------------------------------------------------------
@@ -230,7 +230,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "column": "month",
         "dtype": "date",
         "unit": "-",
-        "valid_range": "12 consecutive months",
+        "valid_range": "12 consecutive months (7-11 if tenure = 0)",
         "generation_logic": "Same month index as transactions.",
         "business_rationale": "Aligns engagement with transaction activity.",
     },
@@ -249,7 +249,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "logins/month",
         "valid_range": "0..300",
-        "generation_logic": "Poisson(lambda), lambda tied to latent engagement and decline risk.",
+        "generation_logic": "Poisson browsing (engagement, digital affinity, decline risk) + Binomial(app transactions, 0.5); at least 1 if the app was used to pay.",
         "business_rationale": "Digital engagement is a leading churn indicator.",
     },
     {
@@ -258,7 +258,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "minutes/month",
         "valid_range": "0..1,000",
-        "generation_logic": "Gamma(shape=2, scale=5 + 10 * engagement).",
+        "generation_logic": "Gamma(shape=2 x log-ins, scale=1 + engagement), about 2-4 minutes per log-in; 0 without log-ins.",
         "business_rationale": "Depth of app usage complements login frequency.",
     },
     {
@@ -288,7 +288,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "int",
         "unit": "complaints/6 months",
         "valid_range": "0..10",
-        "generation_logic": "Poisson(lambda) tied to service friction and churn risk.",
+        "generation_logic": "Poisson(0.02 + 0.90 x friction + 0.25 x decline risk + 0.10 if 3+ products).",
         "business_rationale": "Unresolved friction is an actionable churn driver.",
     },
     {
@@ -306,7 +306,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "proportion",
         "valid_range": "0..1",
-        "generation_logic": "Beta distribution with mean decreasing in friction.",
+        "generation_logic": "Binomial(complaints, p) / complaints, p falls with friction; 1 when there is no complaint.",
         "business_rationale": "Resolution quality moderates the churn impact.",
     },
     {
@@ -336,7 +336,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "proportion",
         "valid_range": "0..1 (sums to 1)",
-        "generation_logic": "Dirichlet component driven by (1 - digital affinity).",
+        "generation_logic": "Share of the customer\'s transactions made by atm, counted from the same events as the transactions table.",
         "business_rationale": "Cash dependence; lower digital engagement.",
     },
     {
@@ -345,7 +345,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "proportion",
         "valid_range": "0..1 (sums to 1)",
-        "generation_logic": "Dirichlet component driven by digital affinity.",
+        "generation_logic": "Share of the customer\'s transactions made by mobile, counted from the same events as the transactions table.",
         "business_rationale": "Mobile-first customers respond to in-app offers.",
     },
     {
@@ -354,7 +354,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "proportion",
         "valid_range": "0..1 (sums to 1)",
-        "generation_logic": "Dirichlet component driven by (1 - digital affinity).",
+        "generation_logic": "Share of the customer\'s transactions made by branch, counted from the same events as the transactions table.",
         "business_rationale": "Branch reliance signals traditional, higher-touch service.",
     },
     {
@@ -363,7 +363,7 @@ SYNTHETIC_COLUMN_SPECS: list[dict[str, Any]] = [
         "dtype": "float",
         "unit": "proportion",
         "valid_range": "0..1 (sums to 1)",
-        "generation_logic": "Dirichlet component driven by digital affinity.",
+        "generation_logic": "Share of the customer\'s transactions made by online, counted from the same events as the transactions table.",
         "business_rationale": "Web usage supports digital retention journeys.",
     },
 ]

@@ -33,6 +33,7 @@ from .config import (
     PIPELINE_SUMMARY_PATH,
     RANDOM_SEED,
     TARGET,
+    TEST_SIZE,
 )
 from .features import CATEGORICAL_FEATURES
 from .utils import get_logger
@@ -99,6 +100,12 @@ def build_preprocessor(scale: str = "standard") -> ColumnTransformer:
         remainder="drop",
         verbose_feature_names_out=False,
     )
+
+
+def split_ids(dataset: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return the full (train, test) rows of the one split every module shares."""
+    X_train, X_test, _, _ = split_dataset(dataset, test_size=TEST_SIZE, seed=RANDOM_SEED)
+    return dataset.loc[X_train.index], dataset.loc[X_test.index]
 
 
 def build_training_pipeline(

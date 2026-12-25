@@ -5,6 +5,7 @@ The goal is to fail loudly *before* a notebook or model consumes bad data.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import numpy as np
@@ -14,6 +15,7 @@ from .config import BASE_NUMERIC_FEATURES, ID_COL, TARGET, VALID_RANGES
 from .data_generation import (
     BASE_REQUIRED_COLUMNS,
     CHANNELS,
+    NO_CHANNEL,
     COMPLAINT_TYPES,
     GEOGRAPHIES,
 )
@@ -113,20 +115,22 @@ def validate_synthetic(
     if not set(transactions[ID_COL]).issubset(base_ids):
         errors.append("transactions contains customer_id values not in base")
 
-    per_customer_months = transactions.groupby(ID_COL)["month_index"].nunique()
-    if per_customer_months.nunique() != 1:
-        errors.append("transactions has an uneven number of months per customer")
-    n_months = int(per_customer_months.iloc[0]) if len(per_customer_months) else 0
-    if len(transactions) != n_customers * n_months:
-        errors.append(
-            f"transactions row count {len(transactions)} != {n_customers} customers x {n_months} months"
-        )
+    # New customers (tenure 0) have a shorter history, but nobody has gaps or repeated months.
+    n_months = int(transactions["month_index"].nunique())
+    for name, table in (("transactions", transactions), ("engagement_monthly", engagement)):
+        if table.duplicated([ID_COL, "month_index"]).any():
+            errors.append(f"{name} has repeated customer-months")
+        span = table.groupby(ID_COL)["month_index"].agg(["min", "max", "nunique"])
+        if (span["max"] - span["min"] + 1 != span["nunique"]).any():
+            errors.append(f"{name} has gaps in the months of a customer")
+        if (span["max"] != table["month_index"].max()).any():
+            errors.append(f"{name} has customers without the latest month")
 
     _check_range(transactions, "txn_count", 0, 200, errors, "transactions")
     _check_range(transactions, "txn_amount", 0, 500_000, errors, "transactions")
     _check_range(transactions, "avg_txn_value", 0, 50_000, errors, "transactions")
     _check_range(transactions, "balance_eom", 0, 1_000_000, errors, "transactions")
-    if not set(transactions["dominant_channel"].unique()).issubset(set(CHANNELS)):
+    if not set(transactions["dominant_channel"].unique()).issubset({*CHANNELS, NO_CHANNEL}):
         errors.append("transactions.dominant_channel has unexpected values")
 
     _check_range(engagement, "app_logins", 0, 300, errors, "engagement_monthly")
@@ -159,7 +163,14 @@ def validate_synthetic(
 def validate_all(
     base: pd.DataFrame,
     tables: dict[str, pd.DataFrame],
+    strict: bool = True,
 ) -> dict[str, Any]:
+    """Validate every table.
+
+    ``strict=False`` only reports problems. It is used on raw data, where
+    repairing violations is the job of ``cleaning.py``. The cleaned data is
+    always validated with ``strict=True``.
+    """
     base_errors, base_warnings = validate_base(base)
     synthetic_errors, synthetic_warnings = validate_synthetic(base, tables)
     report = {
@@ -173,10 +184,13 @@ def validate_all(
     }
 
     for message in base_errors + synthetic_errors:
-        LOGGER.error("VALIDATION: %s", message)
+        LOGGER.log(logging.ERROR if strict else logging.WARNING, "VALIDATION: %s", message)
     for message in base_warnings + synthetic_warnings:
         LOGGER.warning("VALIDATION: %s", message)
 
+    if not report["ok"] and not strict:
+        LOGGER.warning("Raw data has %s issue(s); cleaning will treat them", len(base_errors + synthetic_errors))
+        return report
     if not report["ok"]:
         raise DataValidationError("Data validation failed; see errors above.")
     LOGGER.info("Data validation passed")

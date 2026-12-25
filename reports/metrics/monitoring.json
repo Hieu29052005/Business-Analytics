@@ -1,0 +1,762 @@
+{
+  "simulated": true,
+  "baseline": {
+    "roc_auc": 0.8653817742292765,
+    "pr_auc": 0.7012784582941216,
+    "recall": 0.7730061349693251,
+    "churn_rate": 0.20375,
+    "mean_score": 0.2029917875
+  },
+  "history": [
+    {
+      "month": "Month 1",
+      "scenario": "No change",
+      "customers": 1000,
+      "decision": "ok",
+      "reasons": [],
+      "score_psi": 0.009730053840083457,
+      "alert_share": 0.0,
+      "performance": {
+        "roc_auc": 0.8712868266926967,
+        "pr_auc": 0.756115886795753,
+        "recall": 0.7838983050847458,
+        "churn_rate": 0.236,
+        "mean_score": 0.21210949999999998
+      },
+      "drift": [
+        {
+          "feature": "monetary_total",
+          "psi": 0.0291406963829898,
+          "ks": 0.046624999999999917,
+          "status": "ok"
+        },
+        {
+          "feature": "tenure",
+          "psi": 0.026066604272630016,
+          "ks": 0.031625000000000014,
+          "status": "ok"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.025112390495182935,
+          "ks": 0.05487500000000001,
+          "status": "ok"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.020313655646534257,
+          "ks": 0.048374999999999946,
+          "status": "ok"
+        },
+        {
+          "feature": "age",
+          "psi": 0.01827065775080492,
+          "ks": 0.036375000000000046,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.017514069346948602,
+          "ks": 0.028000000000000025,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.01228761210777489,
+          "ks": 0.023625000000000007,
+          "status": "ok"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.012131211846702624,
+          "ks": 0.027249999999999996,
+          "status": "ok"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.009730053840083457,
+          "ks": 0.036250000000000004,
+          "status": "ok"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.007645788316229732,
+          "ks": 0.024625000000000008,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.006450022061813583,
+          "ks": 0.007875000000000076,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.0037080597699693536,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.0031493710093918586,
+          "ks": 0.01012500000000005,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 0.002093526728757841,
+          "ks": 0.02287499999999998,
+          "status": "ok"
+        },
+        {
+          "feature": "geography",
+          "psi": 0.0008862812814892355,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.00028873815801564503,
+          "ks": 0.007749999999999979,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "month": "Month 2",
+      "scenario": "No change",
+      "customers": 1000,
+      "decision": "ok",
+      "reasons": [],
+      "score_psi": 0.013647827418823626,
+      "alert_share": 0.0,
+      "performance": {
+        "roc_auc": 0.9031195378462451,
+        "pr_auc": 0.7977308669334693,
+        "recall": 0.8372093023255814,
+        "churn_rate": 0.215,
+        "mean_score": 0.20462639999999999
+      },
+      "drift": [
+        {
+          "feature": "tenure",
+          "psi": 0.03504014983074323,
+          "ks": 0.04800000000000004,
+          "status": "ok"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.014210112173668538,
+          "ks": 0.03087500000000004,
+          "status": "ok"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.013647827418823626,
+          "ks": 0.025500000000000078,
+          "status": "ok"
+        },
+        {
+          "feature": "monetary_total",
+          "psi": 0.012514837389594736,
+          "ks": 0.025499999999999967,
+          "status": "ok"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.011955548407719088,
+          "ks": 0.027249999999999996,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.010828279308477561,
+          "ks": 0.03250000000000003,
+          "status": "ok"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.010232363099753543,
+          "ks": 0.030749999999999944,
+          "status": "ok"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.008369125392548847,
+          "ks": 0.02562500000000001,
+          "status": "ok"
+        },
+        {
+          "feature": "age",
+          "psi": 0.007852565216354374,
+          "ks": 0.03200000000000003,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.006523545925810764,
+          "ks": 0.027624999999999983,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.004287683627508454,
+          "ks": 0.004625000000000101,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.003682303132304979,
+          "ks": 0.02287499999999998,
+          "status": "ok"
+        },
+        {
+          "feature": "geography",
+          "psi": 0.003066066838855128,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.001359067518993372,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 0.0006632880751512646,
+          "ks": 0.01287499999999997,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.00013424408212782182,
+          "ks": 0.005249999999999977,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "month": "Month 3",
+      "scenario": "Campaign brings older customers and more from Germany",
+      "customers": 1000,
+      "decision": "warning",
+      "reasons": [
+        "PSI above 0.10: age"
+      ],
+      "score_psi": 0.07166638042409867,
+      "alert_share": 0.0,
+      "performance": {
+        "roc_auc": 0.8975536764450013,
+        "pr_auc": 0.8052342929760699,
+        "recall": 0.8745519713261649,
+        "churn_rate": 0.279,
+        "mean_score": 0.267121
+      },
+      "drift": [
+        {
+          "feature": "age",
+          "psi": 0.12511714550155978,
+          "ks": 0.1595000000000001,
+          "status": "warning"
+        },
+        {
+          "feature": "geography",
+          "psi": 0.09661005526259323,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.07166638042409867,
+          "ks": 0.12250000000000005,
+          "status": "ok"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.042276086812654746,
+          "ks": 0.06787500000000002,
+          "status": "ok"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.03263369058695229,
+          "ks": 0.08062499999999995,
+          "status": "ok"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.02040296901483867,
+          "ks": 0.06825000000000003,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.019879229198656236,
+          "ks": 0.032625000000000015,
+          "status": "ok"
+        },
+        {
+          "feature": "tenure",
+          "psi": 0.019491773672976633,
+          "ks": 0.03712500000000002,
+          "status": "ok"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.017993124036191632,
+          "ks": 0.060750000000000026,
+          "status": "ok"
+        },
+        {
+          "feature": "monetary_total",
+          "psi": 0.011495112062752954,
+          "ks": 0.02662500000000001,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.008118066491480497,
+          "ks": 0.025999999999999995,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.005283506669007258,
+          "ks": 0.012125000000000052,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.003468322610654349,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.0024513024497255387,
+          "ks": 0.015125000000000055,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.0007777358632316334,
+          "ks": 0.012749999999999984,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 6.814108122093134e-05,
+          "ks": 0.004125000000000045,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "month": "Month 4",
+      "scenario": "Same campaign, much larger",
+      "customers": 1000,
+      "decision": "investigate",
+      "reasons": [
+        "PSI above 0.10: geography, age, churn_probability, app_logins_total, balance, digital_share, frequency_total",
+        "score PSI 0.38, 13% of features above 0.2"
+      ],
+      "score_psi": 0.38124765568803287,
+      "alert_share": 0.13333333333333333,
+      "performance": {
+        "roc_auc": 0.8857916974800093,
+        "pr_auc": 0.8415682464305928,
+        "recall": 0.9173553719008265,
+        "churn_rate": 0.363,
+        "mean_score": 0.36450350000000004
+      },
+      "drift": [
+        {
+          "feature": "geography",
+          "psi": 0.48591811365416154,
+          "ks": null,
+          "status": "alert"
+        },
+        {
+          "feature": "age",
+          "psi": 0.4203534706420234,
+          "ks": 0.3315000000000001,
+          "status": "alert"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.38124765568803287,
+          "ks": 0.26787500000000003,
+          "status": "alert"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.1934215238769254,
+          "ks": 0.186875,
+          "status": "warning"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.12755228302852872,
+          "ks": 0.16162499999999996,
+          "status": "warning"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.10771166713829913,
+          "ks": 0.12037499999999998,
+          "status": "warning"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.10125999488406426,
+          "ks": 0.13474999999999998,
+          "status": "warning"
+        },
+        {
+          "feature": "monetary_total",
+          "psi": 0.0582700010761652,
+          "ks": 0.10700000000000004,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.041960397726687367,
+          "ks": 0.053249999999999964,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.03031418342534097,
+          "ks": 0.072125,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.01973519409778404,
+          "ks": 0.03387499999999999,
+          "status": "ok"
+        },
+        {
+          "feature": "tenure",
+          "psi": 0.019611016217710775,
+          "ks": 0.03462500000000002,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.014840526744657235,
+          "ks": 0.0318750000000001,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.01229928585102632,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 0.001008341398358266,
+          "ks": 0.015874999999999972,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.00025654182012106497,
+          "ks": 0.007249999999999979,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "month": "Month 5",
+      "scenario": "Rival offer: 25% of two-product customers who would have stayed leave",
+      "customers": 1000,
+      "decision": "retrain",
+      "reasons": [
+        "ROC-AUC change -0.199, recall change -0.264"
+      ],
+      "score_psi": 0.009083743996625393,
+      "alert_share": 0.0,
+      "performance": {
+        "roc_auc": 0.6663442095588236,
+        "pr_auc": 0.605799887612261,
+        "recall": 0.509375,
+        "churn_rate": 0.32,
+        "mean_score": 0.2101809
+      },
+      "drift": [
+        {
+          "feature": "monetary_total",
+          "psi": 0.025978037929516265,
+          "ks": 0.044999999999999984,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.017478897935729168,
+          "ks": 0.04349999999999998,
+          "status": "ok"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.014469166111206595,
+          "ks": 0.024124999999999952,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.012541649856453648,
+          "ks": 0.04087499999999994,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.010785378659758364,
+          "ks": 0.01987500000000003,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.00977998533802107,
+          "ks": 0.006000000000000005,
+          "status": "ok"
+        },
+        {
+          "feature": "age",
+          "psi": 0.009728466224947592,
+          "ks": 0.030000000000000027,
+          "status": "ok"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.009083743996625393,
+          "ks": 0.022374999999999978,
+          "status": "ok"
+        },
+        {
+          "feature": "tenure",
+          "psi": 0.008193921262319426,
+          "ks": 0.019625000000000004,
+          "status": "ok"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.006280340695549497,
+          "ks": 0.020375000000000032,
+          "status": "ok"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.005655888577853612,
+          "ks": 0.030625000000000013,
+          "status": "ok"
+        },
+        {
+          "feature": "geography",
+          "psi": 0.0023184481137669393,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.002197804255414687,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.0015002708834352552,
+          "ks": 0.017749999999999988,
+          "status": "ok"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.0012051535713548521,
+          "ks": 0.014000000000000012,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 3.308648865733908e-05,
+          "ks": 0.002874999999999961,
+          "status": "ok"
+        }
+      ]
+    },
+    {
+      "month": "Month 6",
+      "scenario": "Back to normal",
+      "customers": 1000,
+      "decision": "ok",
+      "reasons": [],
+      "score_psi": 0.011516166386278386,
+      "alert_share": 0.0,
+      "performance": {
+        "roc_auc": 0.8757215175686025,
+        "pr_auc": 0.7157494175790028,
+        "recall": 0.7761194029850746,
+        "churn_rate": 0.201,
+        "mean_score": 0.20090339999999998
+      },
+      "drift": [
+        {
+          "feature": "monetary_total",
+          "psi": 0.03239646378505476,
+          "ks": 0.05312499999999998,
+          "status": "ok"
+        },
+        {
+          "feature": "credit_score",
+          "psi": 0.029369865002096325,
+          "ks": 0.076125,
+          "status": "ok"
+        },
+        {
+          "feature": "estimated_salary",
+          "psi": 0.028429367215040566,
+          "ks": 0.04899999999999993,
+          "status": "ok"
+        },
+        {
+          "feature": "frequency_total",
+          "psi": 0.021724848992370743,
+          "ks": 0.050375,
+          "status": "ok"
+        },
+        {
+          "feature": "digital_share",
+          "psi": 0.01669379836914328,
+          "ks": 0.03550000000000009,
+          "status": "ok"
+        },
+        {
+          "feature": "age",
+          "psi": 0.01215205540844343,
+          "ks": 0.025499999999999995,
+          "status": "ok"
+        },
+        {
+          "feature": "app_logins_total",
+          "psi": 0.012071468792100424,
+          "ks": 0.047875,
+          "status": "ok"
+        },
+        {
+          "feature": "churn_probability",
+          "psi": 0.011516166386278386,
+          "ks": 0.021750000000000005,
+          "status": "ok"
+        },
+        {
+          "feature": "balance",
+          "psi": 0.010765675206236874,
+          "ks": 0.03249999999999997,
+          "status": "ok"
+        },
+        {
+          "feature": "tenure",
+          "psi": 0.006369637653193694,
+          "ks": 0.014875,
+          "status": "ok"
+        },
+        {
+          "feature": "complaint_count_6m",
+          "psi": 0.0031653566794932857,
+          "ks": 0.014125000000000054,
+          "status": "ok"
+        },
+        {
+          "feature": "has_cr_card",
+          "psi": 0.002671272954729651,
+          "ks": 0.023749999999999993,
+          "status": "ok"
+        },
+        {
+          "feature": "num_of_products",
+          "psi": 0.0016226117227191566,
+          "ks": 0.015874999999999972,
+          "status": "ok"
+        },
+        {
+          "feature": "gender",
+          "psi": 0.00035427789474585885,
+          "ks": null,
+          "status": "ok"
+        },
+        {
+          "feature": "is_active_member",
+          "psi": 0.00033357593657983665,
+          "ks": 0.009124999999999994,
+          "status": "ok"
+        },
+        {
+          "feature": "geography",
+          "psi": 0.00027366439654792385,
+          "ks": null,
+          "status": "ok"
+        }
+      ]
+    }
+  ],
+  "alarm_rates": [
+    {
+      "scenario": "No change",
+      "ok": 1.0,
+      "warning": 0.0,
+      "investigate": 0.0,
+      "retrain": 0.0
+    },
+    {
+      "scenario": "Mild change in customer mix",
+      "ok": 0.0,
+      "warning": 1.0,
+      "investigate": 0.0,
+      "retrain": 0.0
+    },
+    {
+      "scenario": "Strong change in customer mix",
+      "ok": 0.0,
+      "warning": 0.0,
+      "investigate": 1.0,
+      "retrain": 0.0
+    },
+    {
+      "scenario": "Rival offer, 4% accept",
+      "ok": 0.72,
+      "warning": 0.0,
+      "investigate": 0.0,
+      "retrain": 0.28
+    },
+    {
+      "scenario": "Rival offer, 8% accept",
+      "ok": 0.11,
+      "warning": 0.0,
+      "investigate": 0.0,
+      "retrain": 0.89
+    },
+    {
+      "scenario": "Rival offer, 25% accept",
+      "ok": 0.0,
+      "warning": 0.0,
+      "investigate": 0.0,
+      "retrain": 1.0
+    }
+  ],
+  "decisions": {
+    "ok": "No action",
+    "warning": "Watch: check the flagged features next month",
+    "investigate": "Investigate: find the cause, confirm data quality, collect labels early",
+    "retrain": "Retrain: refit on recent labelled data, compare with the current model, then replace it",
+    "insufficient": "Fewer than 500 customers: combine with the next batch"
+  },
+  "thresholds": {
+    "psi_warning": 0.1,
+    "psi_alert": 0.2,
+    "drift_share": 0.25,
+    "auc_drop": 0.05,
+    "recall_drop": 0.1,
+    "min_batch": 500
+  }
+}

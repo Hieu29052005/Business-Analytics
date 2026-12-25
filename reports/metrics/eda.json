@@ -1,0 +1,355 @@
+{
+  "churn_rate": 0.2037,
+  "insights": 12,
+  "insight_texts": [
+    "Overall churn rate is **20.37%** (2,037 of 10,000 customers), confirming the expected class imbalance and the need for AUC/PR-AUC/Recall rather than accuracy alone.",
+    "**Age is the strongest demographic split:** the highest-churn age group is **50-59** at **56.0%**, versus the overall 20.4%. The curve is not a straight line, which favours tree models.",
+    "**Geography matters:** **Germany** churns at **32.4%** and holds 25% of customers but 40% of churners.",
+    "**Inactive customers churn at 26.9% vs 14.3% for active customers**, a gap of **12.6 percentage points**.",
+    "**Product depth is U-shaped:** churn is **27.7%** with one product, **7.6%** with two, and **82.7%** / **100.0%** with three / four (only 326 customers).",
+    "**Risks combine:** one-product inactive customers are 25% of the base but 45% of churners (rate 36.7%), against 5.6% for two-product active customers.",
+    "**Balance is tangled up with country:** the highest-churn balance group is `0-50k` (34.7%, only 75 customers), but among customers with a positive balance churn is still 32.4% in Germany vs 18.2% in France.",
+    "**Tenure and credit score barely separate churners:** rates range only 19.7-21.1% across tenure groups and 18.6-23.7% across credit bands.",
+    "**Recency (simulated):** the oldest recency quintile churns at **22.1%** versus **20.1%** for the most recent quintile.",
+    "**Declining transactions (simulated):** customers with a declining 3-month trend churn at **27.5%** vs **18.6%** for the rest.",
+    "**Complaints (simulated):** customers with a complaint in 6 months (22% of the base) churn at **26.1%**, versus 18.8% for the rest.",
+    "**Digital share (simulated):** the lowest digital-share quartile churns at **28.8%** versus **14.8%** in the highest quartile."
+  ],
+  "combinations": [
+    {
+      "products": 1,
+      "active": 0,
+      "customers": 2521,
+      "churn_rate": 0.3665212217374058,
+      "share_of_churners": 0.4536082474226804
+    },
+    {
+      "products": 1,
+      "active": 1,
+      "customers": 2563,
+      "churn_rate": 0.18923136948888022,
+      "share_of_churners": 0.23809523809523808
+    },
+    {
+      "products": 2,
+      "active": 0,
+      "customers": 2144,
+      "churn_rate": 0.09888059701492537,
+      "share_of_churners": 0.10407461953853707
+    },
+    {
+      "products": 2,
+      "active": 1,
+      "customers": 2446,
+      "churn_rate": 0.05560098119378577,
+      "share_of_churners": 0.06676485027000491
+    }
+  ],
+  "association": [
+    {
+      "feature": "Number of products",
+      "source": "Kaggle",
+      "chi2": 1503.6293615070408,
+      "dof": 3,
+      "p_value": 0.0,
+      "cramers_v": 0.38776660009689345
+    },
+    {
+      "feature": "Age group",
+      "source": "Kaggle",
+      "chi2": 1282.6743860597269,
+      "dof": 4,
+      "p_value": 1.899149254465315e-276,
+      "cramers_v": 0.35814443818936054
+    },
+    {
+      "feature": "Country",
+      "source": "Kaggle",
+      "chi2": 301.25533682434536,
+      "dof": 2,
+      "p_value": 3.8303176053541544e-66,
+      "cramers_v": 0.17356708697916934
+    },
+    {
+      "feature": "Active member",
+      "source": "Kaggle",
+      "chi2": 242.98534164287963,
+      "dof": 1,
+      "p_value": 8.785858269303706e-55,
+      "cramers_v": 0.15587987094005423
+    },
+    {
+      "feature": "Balance group",
+      "source": "Kaggle",
+      "chi2": 178.60014914121408,
+      "dof": 4,
+      "p_value": 1.4899046973547283e-37,
+      "cramers_v": 0.13364136677736205
+    },
+    {
+      "feature": "Digital share quartile",
+      "source": "Simulated",
+      "chi2": 170.34449989231885,
+      "dof": 3,
+      "p_value": 1.0722434058148371e-36,
+      "cramers_v": 0.13051609092074387
+    },
+    {
+      "feature": "Gender",
+      "source": "Kaggle",
+      "chi2": 112.91857062096116,
+      "dof": 1,
+      "p_value": 2.2482100097131758e-26,
+      "cramers_v": 0.10626315006669113
+    },
+    {
+      "feature": "Complaints",
+      "source": "Simulated",
+      "chi2": 102.50344747964155,
+      "dof": 2,
+      "p_value": 5.516443719983486e-23,
+      "cramers_v": 0.10124398623110488
+    },
+    {
+      "feature": "Declining transactions",
+      "source": "Simulated",
+      "chi2": 76.02435907032728,
+      "dof": 1,
+      "p_value": 2.8018699859440645e-18,
+      "cramers_v": 0.08719194863651533
+    },
+    {
+      "feature": "Credit score band",
+      "source": "Kaggle",
+      "chi2": 10.508153237382459,
+      "dof": 5,
+      "p_value": 0.062052631319503886,
+      "cramers_v": 0.03241628176917035
+    },
+    {
+      "feature": "Tenure group",
+      "source": "Kaggle",
+      "chi2": 2.588652337627872,
+      "dof": 2,
+      "p_value": 0.27408248744965014,
+      "cramers_v": 0.016089289411368893
+    },
+    {
+      "feature": "Has credit card",
+      "source": "Kaggle",
+      "chi2": 0.47133779904440803,
+      "dof": 1,
+      "p_value": 0.49237236141554686,
+      "cramers_v": 0.006865404569611379
+    }
+  ],
+  "segments": {
+    "age_group": [
+      {
+        "age_group": "50-59",
+        "customers": 869,
+        "churn_rate": 0.5604142692750288,
+        "churn_rate_pct": 56.04
+      },
+      {
+        "age_group": "40-49",
+        "customers": 2618,
+        "churn_rate": 0.30786860198624905,
+        "churn_rate_pct": 30.79
+      },
+      {
+        "age_group": "60+",
+        "customers": 526,
+        "churn_rate": 0.279467680608365,
+        "churn_rate_pct": 27.95
+      },
+      {
+        "age_group": "30-39",
+        "customers": 4346,
+        "churn_rate": 0.10883571099861943,
+        "churn_rate_pct": 10.88
+      },
+      {
+        "age_group": "<30",
+        "customers": 1641,
+        "churn_rate": 0.07556368068251067,
+        "churn_rate_pct": 7.56
+      }
+    ],
+    "geography": [
+      {
+        "geography": "Germany",
+        "customers": 2509,
+        "churn_rate": 0.32443204463929853,
+        "churn_rate_pct": 32.44
+      },
+      {
+        "geography": "Spain",
+        "customers": 2477,
+        "churn_rate": 0.1667339523617279,
+        "churn_rate_pct": 16.67
+      },
+      {
+        "geography": "France",
+        "customers": 5014,
+        "churn_rate": 0.16154766653370561,
+        "churn_rate_pct": 16.15
+      }
+    ],
+    "gender": [
+      {
+        "gender": "Female",
+        "customers": 4543,
+        "churn_rate": 0.2507153863086066,
+        "churn_rate_pct": 25.07
+      },
+      {
+        "gender": "Male",
+        "customers": 5457,
+        "churn_rate": 0.16455928165658787,
+        "churn_rate_pct": 16.46
+      }
+    ],
+    "num_of_products": [
+      {
+        "num_of_products": "4",
+        "customers": 60,
+        "churn_rate": 1.0,
+        "churn_rate_pct": 100.0
+      },
+      {
+        "num_of_products": "3",
+        "customers": 266,
+        "churn_rate": 0.8270676691729323,
+        "churn_rate_pct": 82.71
+      },
+      {
+        "num_of_products": "1",
+        "customers": 5084,
+        "churn_rate": 0.27714398111723054,
+        "churn_rate_pct": 27.71
+      },
+      {
+        "num_of_products": "2",
+        "customers": 4590,
+        "churn_rate": 0.07581699346405228,
+        "churn_rate_pct": 7.58
+      }
+    ],
+    "is_active_member": [
+      {
+        "is_active_member": "0",
+        "customers": 4849,
+        "churn_rate": 0.26850897092183956,
+        "churn_rate_pct": 26.85
+      },
+      {
+        "is_active_member": "1",
+        "customers": 5151,
+        "churn_rate": 0.14269073966220153,
+        "churn_rate_pct": 14.27
+      }
+    ],
+    "balance_bucket": [
+      {
+        "balance_bucket": "0-50k",
+        "customers": 75,
+        "churn_rate": 0.3466666666666667,
+        "churn_rate_pct": 34.67
+      },
+      {
+        "balance_bucket": "100-150k",
+        "customers": 3830,
+        "churn_rate": 0.2577023498694517,
+        "churn_rate_pct": 25.77
+      },
+      {
+        "balance_bucket": "150k+",
+        "customers": 969,
+        "churn_rate": 0.23116615067079463,
+        "churn_rate_pct": 23.12
+      },
+      {
+        "balance_bucket": "50-100k",
+        "customers": 1509,
+        "churn_rate": 0.1988071570576541,
+        "churn_rate_pct": 19.88
+      },
+      {
+        "balance_bucket": "0",
+        "customers": 3617,
+        "churn_rate": 0.13823610727121924,
+        "churn_rate_pct": 13.82
+      }
+    ],
+    "tenure_bucket": [
+      {
+        "tenure_bucket": "0-2y",
+        "customers": 2496,
+        "churn_rate": 0.21153846153846154,
+        "churn_rate_pct": 21.15
+      },
+      {
+        "tenure_bucket": "3-5y",
+        "customers": 3010,
+        "churn_rate": 0.20764119601328904,
+        "churn_rate_pct": 20.76
+      },
+      {
+        "tenure_bucket": "6-10y",
+        "customers": 4494,
+        "churn_rate": 0.19670672007120604,
+        "churn_rate_pct": 19.67
+      }
+    ],
+    "credit_score_band": [
+      {
+        "credit_score_band": "<500",
+        "customers": 632,
+        "churn_rate": 0.23734177215189872,
+        "churn_rate_pct": 23.73
+      },
+      {
+        "credit_score_band": "500-579",
+        "customers": 1730,
+        "churn_rate": 0.2138728323699422,
+        "churn_rate_pct": 21.39
+      },
+      {
+        "credit_score_band": "740-799",
+        "customers": 1224,
+        "churn_rate": 0.20588235294117646,
+        "churn_rate_pct": 20.59
+      },
+      {
+        "credit_score_band": "580-669",
+        "customers": 3331,
+        "churn_rate": 0.20564395076553588,
+        "churn_rate_pct": 20.56
+      },
+      {
+        "credit_score_band": "800+",
+        "customers": 655,
+        "churn_rate": 0.19541984732824427,
+        "churn_rate_pct": 19.54
+      },
+      {
+        "credit_score_band": "670-739",
+        "customers": 2428,
+        "churn_rate": 0.18616144975288304,
+        "churn_rate_pct": 18.62
+      }
+    ]
+  },
+  "figures": [
+    "eda_class_balance.png",
+    "eda_churn_by_segments.png",
+    "eda_distributions.png",
+    "eda_correlation_heatmap.png",
+    "eda_rfm_churn.png",
+    "eda_txn_trend.png",
+    "eda_complaints.png",
+    "eda_channel_mix.png"
+  ],
+  "output_path": "reports/eda_insights.md"
+}

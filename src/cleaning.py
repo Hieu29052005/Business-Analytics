@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .config import CLEANING_LOG_PATH, ID_COL, TARGET, VALID_RANGES
-from .data_generation import CHANNELS, COMPLAINT_TYPES, GEOGRAPHIES
+from .data_generation import CHANNELS, COMPLAINT_TYPES, GEOGRAPHIES, NO_CHANNEL
 from .utils import get_logger
 
 LOGGER = get_logger(__name__)
@@ -48,6 +48,15 @@ def _step(
         "after_missing": int(after.isna().sum().sum()),
         "decision": decision,
     }
+
+
+def _drop_orphans(df: pd.DataFrame, base_ids: set[int], steps: list[dict[str, Any]]) -> pd.DataFrame:
+    """Remove rows whose customer is not in the base table (referential integrity)."""
+    after = df[df[ID_COL].isin(base_ids)].reset_index(drop=True)
+    steps.append(
+        _step("drop_orphan_customers", df, after, "Removed rows without a matching base customer.", affected_rows=len(df) - len(after))
+    )
+    return after
 
 
 def _iqr_outliers(series: pd.Series) -> int:
@@ -106,7 +115,7 @@ def clean_base(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
 
     # 2. Duplicate customers.
     before = df.copy()
-    df = df.sort_values(["rownumber"]).drop_duplicates(subset=[ID_COL], keep="first").reset_index(drop=True)
+    df = df.sort_values(["rownumber"], kind="stable").drop_duplicates(subset=[ID_COL], keep="first").reset_index(drop=True)
     log["steps"].append(
         _step(
             "drop_duplicate_customers",
@@ -270,9 +279,11 @@ def clean_synthetic(
     df["avg_txn_value"] = (df["txn_amount"] / df["txn_count"].replace(0, np.nan)).fillna(0).clip(0, 50_000)
     df["balance_eom"] = pd.to_numeric(df["balance_eom"], errors="coerce").fillna(0).clip(0, 1_000_000)
     df["dominant_channel"] = df["dominant_channel"].where(df["dominant_channel"].isin(CHANNELS), "mobile")
+    df.loc[df["txn_count"] == 0, "dominant_channel"] = NO_CHANNEL
     df["month"] = pd.to_datetime(df["month"], errors="coerce")
     df = df.dropna(subset=["month"]).copy()
     steps.append(_step("clip_ranges_and_recompute_ticket", before, df, "Clipped counts/amounts to valid ranges and recomputed avg ticket.", affected_cells=int((before != df).sum().sum())))
+    df = _drop_orphans(df, base_ids, steps)
     cleaned["transactions"] = df
     logs["transactions"] = {"before": _profile(original), "after": _profile(df), "steps": steps}
 
@@ -288,10 +299,12 @@ def clean_synthetic(
     before = df.copy()
     df["app_logins"] = pd.to_numeric(df["app_logins"], errors="coerce").fillna(0).clip(0, 300).round().astype(int)
     df["session_minutes"] = pd.to_numeric(df["session_minutes"], errors="coerce").fillna(0).clip(0, 1_000)
+    df.loc[df["app_logins"] == 0, "session_minutes"] = 0.0
     df["push_opt_in"] = pd.to_numeric(df["push_opt_in"], errors="coerce").fillna(0).clip(0, 1).round().astype(int)
     df["month"] = pd.to_datetime(df["month"], errors="coerce")
     df = df.dropna(subset=["month"]).copy()
     steps.append(_step("clip_ranges", before, df, "Clipped logins/minutes and enforced binary push opt-in.", affected_cells=int((before != df).sum().sum())))
+    df = _drop_orphans(df, base_ids, steps)
     cleaned["engagement_monthly"] = df
     logs["engagement_monthly"] = {"before": _profile(original), "after": _profile(df), "steps": steps}
 
@@ -314,6 +327,7 @@ def clean_synthetic(
     df.loc[no_complaint, "resolved_rate"] = 1.0
     df.loc[no_complaint, "avg_resolution_days"] = 0.0
     steps.append(_step("clip_ranges_and_align_none", before, df, "Clipped complaint fields; zero-complaint rows forced to type=none.", affected_cells=int((before != df).sum().sum())))
+    df = _drop_orphans(df, base_ids, steps)
     cleaned["complaints"] = df
     logs["complaints"] = {"before": _profile(original), "after": _profile(df), "steps": steps}
 
@@ -337,6 +351,7 @@ def clean_synthetic(
     remainder = 1.0 - df[share_columns].sum(axis=1)
     df["pct_mobile"] = (df["pct_mobile"] + remainder).clip(0, 1).round(4)
     steps.append(_step("normalise_shares_to_one", before, df, "Clipped shares to [0,1] and renormalised so they sum to 1.", affected_cells=int((before != df).sum().sum())))
+    df = _drop_orphans(df, base_ids, steps)
     cleaned["channel_usage"] = df
     logs["channel_usage"] = {"before": _profile(original), "after": _profile(df), "steps": steps}
 
@@ -353,6 +368,7 @@ def write_cleaning_log(
     base_log: dict[str, Any],
     synthetic_logs: dict[str, Any],
     path: Path = CLEANING_LOG_PATH,
+    verification: dict[str, Any] | None = None,
 ) -> Path:
     """Write the before/after cleaning log as Markdown."""
     lines = [
@@ -419,6 +435,11 @@ def write_cleaning_log(
             )
         lines.append("")
 
+    if verification is not None:
+        from .cleaning_check import verification_markdown
+
+        lines.extend(verification_markdown(verification))
+
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
     LOGGER.info("Wrote cleaning log -> %s", path.name)
@@ -433,5 +454,12 @@ def run_cleaning(
     """Clean base + synthetic tables and write the log."""
     cleaned_base, base_log = clean_base(base)
     cleaned_tables, synthetic_logs = clean_synthetic(tables, set(cleaned_base[ID_COL]))
-    write_cleaning_log(base_log, synthetic_logs, path=log_path)
-    return cleaned_base, cleaned_tables, {"base": base_log, "synthetic": synthetic_logs}
+    from .cleaning_check import run_cleaning_check
+
+    verification = run_cleaning_check(base, tables)
+    write_cleaning_log(base_log, synthetic_logs, path=log_path, verification=verification)
+    return cleaned_base, cleaned_tables, {
+        "base": base_log,
+        "synthetic": synthetic_logs,
+        "verification": verification,
+    }
