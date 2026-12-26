@@ -226,32 +226,42 @@ def run_eda(
     figures.append(_save(fig, figures_dir, "eda_distributions.png"))
 
     # ------------------------------------------------------------------
-    # 4. Correlation heatmap
+    # 4. Spearman rank correlation heatmap (lower triangle, as in the report)
     # ------------------------------------------------------------------
     corr_columns = [
-        "credit_score",
+        TARGET,
         "age",
-        "tenure",
-        "balance",
         "num_of_products",
         "is_active_member",
+        "balance",
+        "credit_score",
+        "tenure",
         "estimated_salary",
         "frequency_total",
         "monetary_total",
-        "txn_count_slope",
-        "declining_txn_flag",
-        "recency_months",
         "app_logins_total",
-        "login_slope",
         "complaint_count_6m",
         "digital_share",
-        TARGET,
     ]
     corr_columns = [column for column in corr_columns if column in df.columns]
-    corr = df[corr_columns].corr(numeric_only=True)
-    fig, ax = plt.subplots(figsize=(13, 10))
-    sns.heatmap(corr, cmap="RdBu_r", center=0, annot=False, ax=ax, cbar_kws={"shrink": 0.75})
-    ax.set_title("Correlation heatmap (selected features)")
+    corr = df[corr_columns].corr(method="spearman", numeric_only=True)
+    mask = np.triu(np.ones_like(corr, dtype=bool), k=1)
+    fig, ax = plt.subplots(figsize=(11, 9))
+    sns.heatmap(
+        corr,
+        mask=mask,
+        cmap="RdBu_r",
+        vmin=-1,
+        vmax=1,
+        center=0,
+        annot=True,
+        fmt=".2f",
+        annot_kws={"size": 8},
+        square=True,
+        cbar_kws={"shrink": 0.75, "label": "Spearman correlation"},
+        ax=ax,
+    )
+    ax.set_title("Spearman rank correlation (lower triangle)")
     figures.append(_save(fig, figures_dir, "eda_correlation_heatmap.png"))
 
     # ------------------------------------------------------------------

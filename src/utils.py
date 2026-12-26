@@ -31,10 +31,17 @@ def get_logger(name: str) -> logging.Logger:
     return logging.getLogger(name)
 
 
+def _json_default(value: Any) -> Any:
+    """Serialise NumPy scalars as native Python values instead of strings."""
+    if isinstance(value, np.generic):
+        return value.item()
+    return str(value)
+
+
 def save_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as handle:
-        json.dump(payload, handle, indent=2, ensure_ascii=False, default=str)
+        json.dump(payload, handle, indent=2, ensure_ascii=False, default=_json_default)
 
 
 def load_json(path: Path) -> dict[str, Any]:
